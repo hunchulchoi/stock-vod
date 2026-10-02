@@ -64,3 +64,4 @@ echo "== 검증 =="
 ./scripts/verify-theme.sh
 ./scripts/verify-shop.sh
 ./scripts/verify-home.sh
+./scripts/verify-course.sh

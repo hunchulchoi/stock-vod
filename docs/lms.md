@@ -1,0 +1,14 @@
+# LMS·커리큘럼 (TASK-0403~0405, 0404 포함)
+
+> 작성일: 2026-10-02
+
+## TASK-0404 — 커리큘럼 아코디언 + 권한 제어
+
+- Tutor CPT 구조 사용: `courses` → `topics`(post_parent=course) → `lesson`(post_parent=topic)
+- 코스 상세는 Tutor 템플릿이므로 `tutor_course/single/after/inner-wrap` 훅으로 부착 (the_content 불도달)
+- 네이티브 `<details>/<summary>` 아코디언 (키보드 접근성 내장, JS 불요)
+- 접근 판정 `sv_lesson_access()`: `sv_lesson_free` 메타 OR 로그인+수강 등록(`tutor_utils()->is_enrolled`) OR 관리자
+- 잠금 강의: 🔒 배지 + "구매 후 이용 가능" 안내, 무료 강의: `data-video` 버튼 → 공용 라이트박스
+- 라이트박스는 `wp_footer`에서 페이지당 1회 렌더, lightbox.js는 document 위임으로 모든 `[data-video]` 처리
+- 검증: `scripts/verify-course.sh` (마크업 + `sv_lesson_access` PHP 단위 검증)
+- 시드: `seed-demo.sh`에 유료 코스 "프리미엄 차트 마스터 클래스" (2챕터·5강, 1강 무료)

@@ -428,6 +428,75 @@ body.sv-has-bottom-bar {
 	background: linear-gradient(135deg, var(--sv-surface-active), var(--sv-surface));
 }
 
+/* --- TASK-0404: 커리큘럼 아코디언 --- */
+.sv-curriculum { margin: 32px 0; }
+.sv-curriculum__title {
+	font-size: 20px;
+	font-weight: 700;
+	margin: 0 0 16px;
+}
+.sv-acc {
+	background: var(--sv-surface);
+	border: 1px solid var(--sv-border);
+	border-radius: var(--sv-radius-card);
+	margin-bottom: 8px;
+	overflow: hidden;
+}
+.sv-acc__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 16px 20px;
+	font-weight: 600;
+	cursor: pointer;
+	list-style: none;
+}
+.sv-acc__head::-webkit-details-marker { display: none; }
+.sv-acc__head::after {
+	content: '⌄';
+	transition: transform 200ms ease;
+	color: var(--sv-text-muted);
+}
+.sv-acc[open] > .sv-acc__head::after { transform: rotate(180deg); }
+.sv-acc__count { font-size: 13px; color: var(--sv-text-muted); }
+.sv-acc__body {
+	list-style: none;
+	margin: 0;
+	padding: 0 20px 12px;
+}
+.sv-lesson {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	padding: 10px 12px;
+	border: none;
+	border-radius: var(--sv-radius-btn);
+	background: transparent;
+	color: var(--sv-text-primary);
+	font-size: 14px;
+	text-align: left;
+	cursor: default;
+}
+.sv-lesson--play { cursor: pointer; }
+.sv-lesson--play:hover { background: var(--sv-surface-active); }
+.sv-lesson__num {
+	width: 20px;
+	flex-shrink: 0;
+	font-size: 13px;
+	color: var(--sv-text-muted);
+}
+.sv-lesson__title { flex: 1; }
+.sv-lesson__meta {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font-size: 13px;
+	color: var(--sv-text-muted);
+}
+.sv-lesson__hint { font-size: 12px; }
+.sv-lesson--locked .sv-lesson__title { color: var(--sv-text-secondary); }
+
 /* 입력 폼 */
 .sv-input {
 	min-height: 48px;

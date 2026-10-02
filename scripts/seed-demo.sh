@@ -59,6 +59,26 @@ PY
   echo "시드: 무료 PDF (media id=$MID)"
 fi
 
+# 유료 데모 코스 + 커리큘럼 (TASK-0404) — 멱등
+if ! wp post list --post_type=courses --meta_key=sv_paid --meta_value=1 --format=count 2>/dev/null | grep -qE '[1-9]'; then
+  CID=$(wp post create --post_type=courses --post_status=publish --post_title="프리미엄 차트 마스터 클래스" --porcelain)
+  wp post meta update "$CID" sv_paid 1 >/dev/null
+  T1=$(wp post create --post_type=topics --post_status=publish --post_parent="$CID" --menu_order=1 --post_title="1장. 차트의 기본" --porcelain)
+  T2=$(wp post create --post_type=topics --post_status=publish --post_parent="$CID" --menu_order=2 --post_title="2장. 실전 전략" --porcelain)
+  mk_lesson() { # topic_id order title free duration
+    L=$(wp post create --post_type=lesson --post_status=publish --post_parent="$1" --menu_order="$2" --post_title="$3" --porcelain)
+    wp post meta update "$L" sv_video_url "https://www.youtube.com/embed/aqz-KE-bpKQ?autoplay=1" >/dev/null
+    [ "$4" = "1" ] && wp post meta update "$L" sv_lesson_free 1 >/dev/null
+    wp post meta update "$L" sv_duration "$5" >/dev/null
+  }
+  mk_lesson "$T1" 1 "캔들의 이해"     1 "08:12"
+  mk_lesson "$T1" 2 "지지와 저항"     0 "14:30"
+  mk_lesson "$T1" 3 "이동평균선 활용" 0 "11:05"
+  mk_lesson "$T2" 1 "돌파 매매 전략"  0 "16:44"
+  mk_lesson "$T2" 2 "손절 규칙 세우기" 0 "12:37"
+  echo "시드: 유료 코스 + 커리큘럼 (id=$CID)"
+fi
+
 # 홈 페이지 본문: 히어로 → 금융 섹션 → 무료 특강 (DESIGN.md §6.1 순서)
 HOME_ID=$(wp option get page_on_front)
 wp post update "$HOME_ID" --post_content='[sv_hero]

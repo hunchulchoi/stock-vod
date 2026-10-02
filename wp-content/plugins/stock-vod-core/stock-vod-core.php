@@ -232,21 +232,23 @@ function sv_render_free_courses(): string {
 		return '<section class="sv-courses"><p class="sv-card__meta">공개된 무료 특강이 없습니다.</p></section>';
 	}
 
-	// 라이트박스 컨테이너 — 카드 클릭 시 JS가 영상 주입 (DESIGN.md §5)
-	$lightbox = '<div class="sv-lightbox" hidden>'
-		. '<div class="sv-overlay" data-lb-close></div>'
-		. '<div class="sv-lightbox__dialog sv-modal" role="dialog" aria-modal="true" aria-label="무료 강의 재생">'
-		. '<button type="button" class="sv-lightbox__close" data-lb-close aria-label="닫기">✕</button>'
-		. '<div class="sv-lightbox__frame"><iframe title="강의 영상" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>'
-		. '<p class="sv-lightbox__title"></p>'
-		. '</div></div>';
-
 	return '<section class="sv-courses" id="sv-courses" aria-label="무료 특강">'
 		. '<div class="sv-card-grid sv-card-grid--carousel">' . $cards . '</div>'
-		. $lightbox . '</section>';
+		. '</section>';
 }
 
 add_shortcode( 'sv_free_courses', 'sv_render_free_courses' );
+
+// 라이트박스는 페이지 레벨에서 한 번만 렌더 — 모든 [data-video] 요소와 연동
+add_action( 'wp_footer', function () {
+	echo '<div class="sv-lightbox" hidden>'
+		. '<div class="sv-overlay" data-lb-close></div>'
+		. '<div class="sv-lightbox__dialog sv-modal" role="dialog" aria-modal="true" aria-label="영상 재생">'
+		. '<button type="button" class="sv-lightbox__close" data-lb-close aria-label="닫기">✕</button>'
+		. '<div class="sv-lightbox__frame"><iframe title="강의 영상" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>'
+		. '<p class="sv-lightbox__title"></p>'
+		. '</div></div>'; // phpcs:ignore — 내부 생성 마크업
+} );
 
 /* ==========================================================================
  * TASK-0304: 리드마그넷 히어로 — 유튜브 유입 → 무료 PDF → 회원가입
@@ -280,6 +282,125 @@ function sv_render_hero(): string {
 }
 
 add_shortcode( 'sv_hero', 'sv_render_hero' );
+
+/* ==========================================================================
+ * TASK-0404: 코스 상세 커리큘럼 아코디언 + 권한별 열람 제어
+ * 구조: courses → topics(post_parent=course) → lesson(post_parent=topic)
+ * 접근: sv_lesson_free=1(무료 맛보기) 또는 수강 등록 회원. 나머지는 잠금.
+ * ========================================================================== */
+
+function sv_lesson_access( int $lesson_id, int $course_id ): bool {
+	if ( get_post_meta( $lesson_id, 'sv_lesson_free', true ) ) {
+		return true;
+	}
+	if ( ! is_user_logged_in() ) {
+		return false;
+	}
+	if ( current_user_can( 'manage_options' ) ) {
+		return true;
+	}
+	if ( function_exists( 'tutor_utils' ) ) {
+		return (bool) tutor_utils()->is_enrolled( $course_id, get_current_user_id() );
+	}
+	return false;
+}
+
+function sv_lesson_row( WP_Post $lesson, int $course_id, int $num ): string {
+	$duration = get_post_meta( $lesson->ID, 'sv_duration', true );
+	$free     = (bool) get_post_meta( $lesson->ID, 'sv_lesson_free', true );
+	$access   = sv_lesson_access( $lesson->ID, $course_id );
+	$video    = $access ? get_post_meta( $lesson->ID, 'sv_video_url', true ) : '';
+
+	$meta = '<span class="sv-lesson__meta">'
+		. ( $duration ? '<span class="sv-num">' . esc_html( $duration ) . '</span>' : '' )
+		. ( $free ? '<span class="sv-badge sv-badge--free">무료 맛보기</span>' : '' )
+		. ( $access ? '' : '<span class="sv-badge">🔒 잠김</span><span class="sv-lesson__hint">구매 후 이용 가능</span>' )
+		. '</span>';
+
+	if ( $video ) {
+		$open = '<button type="button" class="sv-lesson sv-lesson--play" data-video="' . esc_url( $video ) . '" data-title="' . esc_attr( $lesson->post_title ) . '">';
+		$end  = '</button>';
+	} else {
+		$open = '<div class="sv-lesson' . ( $access ? '' : ' sv-lesson--locked' ) . '"' . ( $access ? '' : ' aria-disabled="true"' ) . '>';
+		$end  = '</div>';
+	}
+
+	return '<li>' . $open
+		. '<span class="sv-lesson__num sv-num">' . $num . '</span>'
+		. '<span class="sv-lesson__title">' . esc_html( $lesson->post_title ) . '</span>'
+		. $meta . $end . '</li>';
+}
+
+function sv_course_curriculum( int $course_id ): string {
+	$topics = get_posts( [
+		'post_type'   => 'topics',
+		'post_parent' => $course_id,
+		'post_status' => 'publish',
+		'orderby'     => 'menu_order',
+		'order'       => 'ASC',
+		'numberposts' => -1,
+	] );
+	if ( ! $topics ) {
+		return '';
+	}
+
+	$out = '<section class="sv-curriculum" aria-label="커리큘럼"><h2 class="sv-curriculum__title">커리큘럼</h2>';
+	$n   = 0;
+	foreach ( $topics as $i => $topic ) {
+		$lessons = get_posts( [
+			'post_type'   => 'lesson',
+			'post_parent' => $topic->ID,
+			'post_status' => 'publish',
+			'orderby'     => 'menu_order',
+			'order'       => 'ASC',
+			'numberposts' => -1,
+		] );
+		$rows = '';
+		foreach ( $lessons as $lesson ) {
+			$rows .= sv_lesson_row( $lesson, $course_id, ++$n );
+		}
+		$out .= '<details class="sv-acc"' . ( 0 === $i ? ' open' : '' ) . '>'
+			. '<summary class="sv-acc__head"><span>' . esc_html( $topic->post_title ) . '</span>'
+			. '<span class="sv-acc__count sv-num">' . count( $lessons ) . '강</span></summary>'
+			. '<ol class="sv-acc__body">' . $rows . '</ol></details>';
+	}
+	return $out . '</section>';
+}
+
+// 코스 상세 메인 컬럼 하단에 커리큘럼 부착 (Tutor 템플릿 훅)
+add_action( 'tutor_course/single/after/inner-wrap', function () {
+	if ( 'courses' === get_post_type() ) {
+		echo sv_course_curriculum( get_the_ID() ); // phpcs:ignore — esc_* 처리된 내부 마크업
+	}
+} );
+
+/* --- 검증·데모 헬퍼 (verify-course.sh에서 사용) --- */
+
+function sv_find_demo_course(): int {
+	$courses = get_posts( [
+		'post_type'   => 'courses',
+		'post_status' => 'publish',
+		'meta_key'    => 'sv_paid',
+		'meta_value'  => '1',
+		'numberposts' => 1,
+		'fields'      => 'ids',
+	] );
+	return $courses ? (int) $courses[0] : 0;
+}
+
+function sv_find_demo_lesson( bool $locked ): int {
+	$meta = $locked
+		? [ [ 'key' => 'sv_lesson_free', 'compare' => 'NOT EXISTS' ] ]
+		: [ [ 'key' => 'sv_lesson_free', 'value' => '1' ] ];
+	$lessons = get_posts( [
+		'post_type'   => 'lesson',
+		'post_status' => 'publish',
+		'meta_query'  => $meta,
+		'numberposts' => 1,
+		'fields'      => 'ids',
+	] );
+	return $lessons ? (int) $lessons[0] : 0;
+}
 
 // 메인 대시보드 최상단 자동 주입 (body 직후, 헤더 위)
 add_action( 'wp_body_open', function () {
