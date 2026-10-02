@@ -43,6 +43,11 @@ open http://localhost:8080  # WP 설치 마법사
 - Let's Encrypt + certbot: `certbot --nginx -d example.com -d www.example.com`
 - 80→443 리다이렉트, HSTS(`Strict-Transport-Security`) 추가 — 발급 후 `default.conf`에 TLS server 블록 확장
 - Vimeo 도메인 락·PG 결제창 모두 HTTPS 필수이므로 도메인 확정이 선행 조건
+- **자동 갱신 검증**:
+  - `certbot renew --dry-run`으로 갱신 시뮬레이션 통과 확인
+  - `systemctl list-timers | grep certbot`으로 갱신 타이머 동작 확인
+  - 갱신 후 재적용 hook: `/etc/letsencrypt/renewal-hooks/deploy/`에 `nginx -t && systemctl reload nginx` 스크립트 배치
+  - 만료 알림 이메일 등록(`certbot register` 시) 또는 만료일 모니터링
 
 ### 2-3. 성능 최적화 체크리스트
 
