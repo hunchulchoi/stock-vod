@@ -1,0 +1,153 @@
+# stock-cafe — Portainer 스택 배포용 compose (devfor.link 공용 인프라)
+#
+# 배포: Portainer > Stacks > Git repo(이 리포) + compose 파일 경로 `compose.yaml`
+#       + Environment variables (docs/deploy.md 참조)
+# CD:   git tag push → Forgejo repo webhook → Portainer stack webhook → 리빌드/재배포
+#
+# 공용 컨테이너: mariadb(mariadb_default), minio(minio_default),
+#                traefik(traefik_default), sablier
+# 로컬 개발은 docker-compose.yml 사용 (이 파일은 프로덕션 전용).
+#
+# 필수 변수 (미설정 시 스택 배포 즉시 실패):
+#   DB_NAME / DB_USER / DB_PASSWORD — 공용 mariadb의 stock-vod 계정
+
+x-wordpress-config-extra: &wordpress-config-extra |
+  if (isset($$_SERVER['HTTP_X_FORWARDED_PROTO']) && strpos($$_SERVER['HTTP_X_FORWARDED_PROTO'], 'https') !== false) {
+      $$_SERVER['HTTPS'] = 'on';
+  }
+  // WP_URL env가 있으면 상수로 고정 — 내부 요청의 Host가 사이트 URL을 오염시키지 않게 한다.
+  if (getenv('WP_URL')) {
+      define('WP_HOME', getenv('WP_URL'));
+      define('WP_SITEURL', getenv('WP_URL'));
+  }
+  define('WP_ENVIRONMENT_TYPE', getenv('WP_ENVIRONMENT_TYPE') ?: 'production');
+  define('DISALLOW_FILE_EDIT', true);
+  define('FS_METHOD', 'direct');
+
+services:
+  wordpress:
+    build:
+      context: .
+      dockerfile: docker/wordpress/Dockerfile
+    # image: 선언 금지 — 선언하면 Portainer의 compose pull이 레지스트리를 조회해
+    # pull denied로 배포가 실패한다. build만 두면 로컬 빌드로 해결된다.
+    restart: "no"            # sablier가 stop/start 관리 — unless-stopped 금지
+    init: true
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(fsockopen(\"127.0.0.1\",9000)?0:1);'"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+    # default(프로젝트) 네트워크를 만들지 않는다 — 이 호스트는 docker 브리지
+    # IPv4 풀이 고갈돼 있어 신규 네트워크 생성이 실패한다. 외부 네트워크만 사용.
+    networks:
+      - traefik
+      - mariadb
+      - minio
+    labels:
+      sablier.enable: "true"
+      sablier.group: stock-cafe
+    environment: &wordpress-environment
+      WORDPRESS_DB_HOST: "${DB_HOST:-mariadb}:${DB_PORT:-3306}"
+      WORDPRESS_DB_NAME: "${DB_NAME:?DB_NAME required}"
+      WORDPRESS_DB_USER: "${DB_USER:?DB_USER required}"
+      WORDPRESS_DB_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD required}"
+      WORDPRESS_TABLE_PREFIX: "${WORDPRESS_TABLE_PREFIX:-sv_}"
+      WORDPRESS_DEBUG: "${WORDPRESS_DEBUG:-0}"
+      WP_ENVIRONMENT_TYPE: "${WP_ENVIRONMENT_TYPE:-production}"
+      WP_URL: "${WP_URL:-https://stock-cafe.devfor.link}"
+      # S3(MinIO) — 전자책 파일 스토리지 연동 대비 패스스루
+      S3_ENDPOINT: "${S3_ENDPOINT:-http://minio:9000}"
+      S3_PUBLIC_URL: "${S3_PUBLIC_URL:-}"
+      S3_BUCKET: "${S3_BUCKET:-stock-vod}"
+      S3_REGION: "${S3_REGION:-us-east-1}"
+      S3_FORCE_PATH_STYLE: "${S3_FORCE_PATH_STYLE:-true}"
+      S3_ACCESS_KEY_ID: "${S3_ACCESS_KEY_ID:-${AWS_ACCESS_KEY_ID:-}}"
+      S3_SECRET_ACCESS_KEY: "${S3_SECRET_ACCESS_KEY:-${AWS_SECRET_ACCESS_KEY:-}}"
+      AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID:-${S3_ACCESS_KEY_ID:-}}"
+      AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY:-${S3_SECRET_ACCESS_KEY:-}}"
+      AWS_REGION: "${AWS_REGION:-${S3_REGION:-us-east-1}}"
+      AWS_S3_BUCKET: "${AWS_S3_BUCKET:-${S3_BUCKET:-stock-vod}}"
+      AWS_ENDPOINT_URL_S3: "${AWS_ENDPOINT_URL_S3:-${S3_ENDPOINT:-http://minio:9000}}"
+      AWS_ENDPOINT: "${AWS_ENDPOINT:-${AWS_ENDPOINT_URL_S3:-${S3_ENDPOINT:-http://minio:9000}}}"
+      AWS_S3_FORCE_PATH_STYLE: "${AWS_S3_FORCE_PATH_STYLE:-${S3_FORCE_PATH_STYLE:-true}}"
+      WORDPRESS_CONFIG_EXTRA: *wordpress-config-extra
+    volumes:
+      - wp_core:/var/www/html
+      - wp_uploads:/var/www/html/wp-content/uploads
+
+  nginx:
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+    restart: "no"
+    init: true
+    stop_grace_period: 10s
+    depends_on:
+      wordpress:
+        condition: service_healthy
+    healthcheck:
+      # nginx→php-fpm 왕복까지 확인 (fpm이 죽으면 502로 unhealthy)
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/wp-login.php || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 60s
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-18090}:80"   # 디버그용 로컬 바인드 (Traefik이 실제 라우팅)
+    networks:
+      - traefik
+    labels:
+      sablier.enable: "true"
+      sablier.group: stock-cafe
+      traefik.enable: "true"
+      traefik.docker.allownonrunning: "true"
+      traefik.docker.network: ${TRAEFIK_NETWORK:-traefik_default}
+      traefik.http.routers.stock-cafe.rule: Host(`${TRAEFIK_HOST:-stock-cafe.devfor.link}`)
+      traefik.http.routers.stock-cafe.entrypoints: ${TRAEFIK_ENTRYPOINTS:-web,websecure}
+      traefik.http.routers.stock-cafe.tls: "true"
+      traefik.http.routers.stock-cafe.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      traefik.http.routers.stock-cafe.service: stock-cafe
+      traefik.http.routers.stock-cafe.middlewares: crowdsec-bouncer@file,global-ratelimit@file,sablier-stock-cafe@file
+      traefik.http.services.stock-cafe.loadbalancer.server.port: "80"
+    volumes:
+      - wp_core:/var/www/html:ro
+      - wp_uploads:/var/www/html/wp-content/uploads:ro
+
+  # 운영용 WP-CLI (시드/플러그인 점검). 1회성 명령 후 종료 — restart no.
+  # 사용: Portainer console 또는 `docker compose -f compose.yaml run --rm wpcli ...`
+  wpcli:
+    image: wordpress:cli-php8.2
+    user: "33:33"   # wp_core 볼륨 소유자(Debian www-data)와 일치
+    restart: "no"
+    init: true
+    depends_on:
+      - wordpress
+    networks:
+      - mariadb
+      - minio
+    environment:
+      <<: *wordpress-environment
+    volumes:
+      - wp_core:/var/www/html
+      - wp_uploads:/var/www/html/wp-content/uploads
+      - ./scripts:/opt/scripts:ro
+    entrypoint: ["wp"]
+    command: ["--info"]
+
+volumes:
+  wp_core:
+  wp_uploads:
+
+networks:
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETWORK:-traefik_default}
+  mariadb:
+    external: true
+    name: ${MARIADB_NETWORK:-mariadb_default}
+  minio:
+    external: true
+    name: ${MINIO_NETWORK:-minio_default}
