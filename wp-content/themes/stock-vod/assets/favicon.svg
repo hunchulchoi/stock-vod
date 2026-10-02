@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <defs>
+    <linearGradient id="sv-favicon-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+  </defs>
+  <!-- Background with modern TDS curved corners -->
+  <rect width="32" height="32" rx="8" fill="url(#sv-favicon-bg)"/>
+  
+  <!-- Financial Growth Chart & VOD Symbol -->
+  <path d="M7 20L13 14L18 18L25 10" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 10H25V15" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="13" cy="14" r="1.5" fill="#FFFFFF"/>
+  <circle cx="18" cy="18" r="1.5" fill="#FFFFFF"/>
+  <circle cx="25" cy="10" r="2" fill="#FFFFFF"/>
+  
+  <!-- Subtle baseline indicators -->
+  <rect x="7" y="24" width="4" height="2" rx="1" fill="#FFFFFF" fill-opacity="0.6"/>
+  <rect x="14" y="24" width="4" height="2" rx="1" fill="#FFFFFF" fill-opacity="0.6"/>
+  <rect x="21" y="24" width="4" height="2" rx="1" fill="#FFFFFF" fill-opacity="0.6"/>
+</svg>

@@ -41,6 +41,37 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		} );
 	}
 
+	// 다크 / 라이트 테마 토글
+	const initTheme = () => {
+		const applyTheme = ( theme ) => {
+			const isLight = theme === 'light';
+			document.documentElement.setAttribute( 'data-theme', theme );
+			document.documentElement.classList.toggle( 'light-theme', isLight );
+			document.body.classList.toggle( 'light-theme', isLight );
+			try {
+				localStorage.setItem( 'sv_theme', theme );
+			} catch ( e ) {}
+
+			const label = isLight ? '다크 모드로 전환' : '라이트 모드로 전환';
+			document.querySelectorAll( '.sv-theme-toggle' ).forEach( ( btn ) => {
+				btn.setAttribute( 'aria-label', label );
+				btn.setAttribute( 'title', label );
+				btn.classList.toggle( 'is-light', isLight );
+			} );
+		};
+
+		const current = document.documentElement.getAttribute( 'data-theme' ) || ( localStorage.getItem( 'sv_theme' ) || 'dark' );
+		applyTheme( current );
+
+		document.querySelectorAll( '.sv-theme-toggle' ).forEach( ( btn ) => {
+			btn.addEventListener( 'click', () => {
+				const active = document.documentElement.getAttribute( 'data-theme' ) === 'light' ? 'dark' : 'light';
+				applyTheme( active );
+			} );
+		} );
+	};
+	initTheme();
+
 
 	document.querySelectorAll( '.sv-ticker' ).forEach( ( ticker ) => {
 		const track = ticker.querySelector( '.sv-ticker__track' );

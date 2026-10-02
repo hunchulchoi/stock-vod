@@ -305,3 +305,169 @@ body .tutor-course-single-content-wrapper .tutor-nav:not(.tutor-nav-pills) { bac
 .sv-lightbox__source[hidden] { display: none; }
 .sv-lightbox__source { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; color: var(--sv-text-secondary); font-size: 16px; }
 .sv-lightbox [hidden] { display: none; }
+
+/* ==========================================================================
+   테마 토글 버튼 & 라이트 테마 모드
+   ========================================================================== */
+.sv-theme-toggle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	border: 1px solid var(--sv-border);
+	border-radius: var(--sv-radius-btn);
+	background: var(--sv-surface);
+	color: var(--sv-text-primary);
+	cursor: pointer;
+	transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+	flex-shrink: 0;
+}
+.sv-theme-toggle:hover {
+	background: var(--sv-surface-active);
+	border-color: var(--sv-primary-hover);
+	color: var(--sv-primary-hover);
+}
+.sv-theme-toggle:active {
+	transform: scale(0.96);
+}
+.sv-theme-toggle__icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+}
+.sv-theme-toggle__icon svg {
+	width: 20px;
+	height: 20px;
+}
+/* 다크 모드 기본: 해 아이콘 표시 (라이트 모드로 전환 안내) */
+.sv-theme-toggle .sv-theme-toggle__icon--moon { display: none; }
+.sv-theme-toggle .sv-theme-toggle__icon--sun { display: inline-flex; }
+
+/* 라이트 모드 활성 시: 달 아이콘 표시 (다크 모드로 전환 안내) */
+html[data-theme="light"] .sv-theme-toggle .sv-theme-toggle__icon--sun,
+body.light-theme .sv-theme-toggle .sv-theme-toggle__icon--sun {
+	display: none;
+}
+html[data-theme="light"] .sv-theme-toggle .sv-theme-toggle__icon--moon,
+body.light-theme .sv-theme-toggle .sv-theme-toggle__icon--moon {
+	display: inline-flex;
+}
+
+.sv-theme-toggle--mobile {
+	width: 100%;
+	height: 48px;
+	gap: 8px;
+	margin-top: 8px;
+	justify-content: flex-start;
+	padding-inline: 16px;
+}
+.sv-theme-toggle__text {
+	font-size: 15px;
+	font-weight: 500;
+}
+
+/* --- 라이트 테마 변수 및 스타일 재정의 --- */
+html[data-theme="light"],
+body.light-theme {
+	--sv-background: #F8FAFC;
+	--sv-surface: #FFFFFF;
+	--sv-surface-active: #F1F5F9;
+	--sv-border: #E2E8F0;
+	--sv-text-primary: #0F172A;
+	--sv-text-secondary: #475569;
+	--sv-text-muted: #94A3B8;
+	color-scheme: light;
+}
+
+body.light-theme,
+html[data-theme="light"] body {
+	background-color: var(--sv-background);
+	color: var(--sv-text-primary);
+}
+
+/* 라이트 모드 헤더 및 컴포넌트 그림자 강화 */
+html[data-theme="light"] .sv-header,
+body.light-theme .sv-header {
+	background: rgba(255, 255, 255, 0.92);
+	border-bottom-color: #E2E8F0;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+html[data-theme="light"] .sv-card,
+body.light-theme .sv-card,
+html[data-theme="light"] .sv-hero__guide,
+body.light-theme .sv-hero__guide,
+html[data-theme="light"] .sv-market,
+body.light-theme .sv-market,
+html[data-theme="light"] .sv-news,
+body.light-theme .sv-news,
+html[data-theme="light"] .sv-course-card,
+body.light-theme .sv-course-card {
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+html[data-theme="light"] .sv-search-hints,
+body.light-theme .sv-search-hints {
+	background: #FFFFFF;
+	border-color: #E2E8F0;
+	box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+}
+html[data-theme="light"] .sv-search-hints a,
+body.light-theme .sv-search-hints a {
+	color: #0F172A;
+}
+html[data-theme="light"] .sv-search-hints a:hover,
+body.light-theme .sv-search-hints a:hover {
+	background: #F1F5F9;
+}
+
+html[data-theme="light"] .sv-footer,
+body.light-theme .sv-footer {
+	background: #F1F5F9;
+	border-top-color: #E2E8F0;
+}
+
+html[data-theme="light"] .sv-ticker,
+body.light-theme .sv-ticker {
+	background: #FFFFFF;
+	border-bottom-color: #E2E8F0;
+}
+
+html[data-theme="light"] .sv-btn--secondary,
+body.light-theme .sv-btn--secondary {
+	background: #F1F5F9;
+	border-color: #E2E8F0;
+	color: #0F172A;
+}
+html[data-theme="light"] .sv-btn--secondary:hover,
+body.light-theme .sv-btn--secondary:hover {
+	background: #E2E8F0;
+	color: #0F172A;
+}
+
+html[data-theme="light"] input[type="search"],
+html[data-theme="light"] input[type="text"],
+html[data-theme="light"] input[type="email"],
+html[data-theme="light"] input[type="password"],
+html[data-theme="light"] textarea,
+html[data-theme="light"] select,
+body.light-theme input[type="search"],
+body.light-theme input[type="text"],
+body.light-theme input[type="email"],
+body.light-theme input[type="password"],
+body.light-theme textarea,
+body.light-theme select {
+	background: #FFFFFF;
+	border-color: #CBD5E1;
+	color: #0F172A;
+}
+html[data-theme="light"] input::placeholder,
+body.light-theme input::placeholder {
+	color: #94A3B8;
+}
+
+

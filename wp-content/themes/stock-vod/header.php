@@ -13,6 +13,16 @@ $chart = get_page_by_path( 'system-chart' );
 <?php astra_head_top(); ?>
 <meta charset="<?php bloginfo( 'charset' ); ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="<?php echo esc_url( get_stylesheet_directory_uri() . '/assets/favicon.svg' ); ?>">
+<script>
+(function() {
+	var saved = localStorage.getItem('sv_theme');
+	if (saved === 'light') {
+		document.documentElement.setAttribute('data-theme', 'light');
+		document.documentElement.classList.add('light-theme');
+	}
+})();
+</script>
 <?php wp_head(); astra_head_bottom(); ?>
 </head>
 <body <?php astra_schema_body(); ?> <?php body_class(); ?>>
@@ -40,6 +50,10 @@ $chart = get_page_by_path( 'system-chart' );
 				<ul id="sv-search-suggestions" role="listbox" aria-label="추천 강의·전자책"></ul>
 			</div>
 		</form>
+		<button type="button" class="sv-theme-toggle" id="sv-theme-toggle" aria-label="다크/라이트 모드 전환" title="테마 전환">
+			<span class="sv-theme-toggle__icon sv-theme-toggle__icon--moon" aria-hidden="true"><?php echo sv_icon( 'moon' ); ?></span>
+			<span class="sv-theme-toggle__icon sv-theme-toggle__icon--sun" aria-hidden="true"><?php echo sv_icon( 'sun' ); ?></span>
+		</button>
 		<a class="sv-btn sv-btn--secondary sv-header__account" href="<?php echo esc_url( $account ); ?>"><?php echo is_user_logged_in() ? '마이페이지' : '로그인'; ?></a>
 		<details class="sv-header__mobile-menu">
 			<summary class="sv-header__toggle" aria-label="전체 메뉴"><?php echo sv_icon( 'menu' ); ?></summary>
@@ -48,6 +62,11 @@ $chart = get_page_by_path( 'system-chart' );
 				<?php if ( $chart && 'publish' === $chart->post_status ) : ?><a href="<?php echo esc_url( get_permalink( $chart ) ); ?>">시스템 차트</a><?php endif; ?>
 				<?php if ( $expert_id ) : ?><a href="<?php echo esc_url( get_permalink( $expert_id ) ); ?>">전문가 입점</a><?php endif; ?>
 				<a href="<?php echo esc_url( $account ); ?>"><?php echo is_user_logged_in() ? '마이페이지' : '로그인'; ?></a>
+				<button type="button" class="sv-theme-toggle sv-theme-toggle--mobile" id="sv-theme-toggle-mobile" aria-label="다크/라이트 모드 전환">
+					<span class="sv-theme-toggle__icon sv-theme-toggle__icon--moon" aria-hidden="true"><?php echo sv_icon( 'moon' ); ?></span>
+					<span class="sv-theme-toggle__icon sv-theme-toggle__icon--sun" aria-hidden="true"><?php echo sv_icon( 'sun' ); ?></span>
+					<span class="sv-theme-toggle__text">테마 전환</span>
+				</button>
 			</nav>
 		</details>
 	</div>
