@@ -20,8 +20,16 @@
 
 ## stock-vod-core 플러그인
 
-- `woocommerce_checkout_fields` 필터: billing 주소 6종(country/address_1/address_2/city/state/postcode) 제거, shipping 필드 전체 제거 — 성·연락처·이메일만 유지 (DESIGN.md §6.5)
+- `woocommerce_checkout_fields` 필터: billing 주소 6종 + `billing_company` 제거, shipping 필드 전체 제거 — 이름·연락처·이메일만 유지 (DESIGN.md §6.5)
 - `woocommerce_cart_needs_shipping_address = false` — 배송 단계 스킵
+- 결제/장바구니 페이지는 **클래식 숏코드**(`[woocommerce_checkout]`/`[woocommerce_cart]`)로 고정 — 블록 결제에서는 필터 미적용, 국내 PG 플러그인 호환성도 클래식이 안전
+
+## 재현 (새 환경 부트스트랩)
+
+```bash
+cp .env.example .env   # 비밀번호 입력
+./scripts/bootstrap.sh # 컨테이너 기동 → WP 설치 → 테마/플러그인 활성 → Woo 세팅 → 검증 3종
+```
 
 ## 자동 생성 페이지
 

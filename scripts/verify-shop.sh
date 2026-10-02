@@ -22,10 +22,19 @@ echo "== WooCommerce 기본 세팅 =="
 [ "$(wp option get woocommerce_ship_to_countries)" = "disabled" ] \
   && ok "배송지 수집 비활성" || bad "배송 설정=$(wp option get woocommerce_ship_to_countries)"
 
-echo "== 결제 필드 정리 (디지털 상품: 주소·우편번호 제거) =="
+echo "== 결제 페이지 방식 (클래식 숏코드 필수) =="
+# woocommerce_checkout_fields는 클래식 결제에만 적용 — 블록 사용 시 필터 미적용
+CHECKOUT_ID=$(wp option get woocommerce_checkout_page_id || true)
+CHECKOUT_CONTENT=$(wp post get "$CHECKOUT_ID" --field=post_content 2>/dev/null || true)
+grep -q 'woocommerce_checkout' <<< "$CHECKOUT_CONTENT" \
+  && grep -vq 'wp:woocommerce/checkout' <<< "$CHECKOUT_CONTENT" \
+  && ok "결제 페이지 = 클래식 숏코드" \
+  || bad "결제 페이지가 블록 또는 비정상 (id=$CHECKOUT_ID)"
+
+echo "== 결제 필드 정리 (디지털 상품: 주소·우편번호·회사명 제거) =="
 # stock-vod-core가 woocommerce_checkout_fields 필터로 주소계열을 제거해야 함
-KEYS=$(wp eval 'echo implode(",", array_keys(apply_filters("woocommerce_checkout_fields", array("billing"=>array("billing_country"=>1,"billing_address_1"=>1,"billing_address_2"=>1,"billing_city"=>1,"billing_state"=>1,"billing_postcode"=>1,"billing_last_name"=>1,"billing_phone"=>1,"billing_email"=>1)))["billing"]));' 2>/dev/null || echo "ERR")
-for f in billing_country billing_address_1 billing_address_2 billing_city billing_state billing_postcode; do
+KEYS=$(wp eval 'echo implode(",", array_keys(apply_filters("woocommerce_checkout_fields", array("billing"=>array("billing_country"=>1,"billing_address_1"=>1,"billing_address_2"=>1,"billing_city"=>1,"billing_state"=>1,"billing_postcode"=>1,"billing_company"=>1,"billing_last_name"=>1,"billing_phone"=>1,"billing_email"=>1)))["billing"]));' 2>/dev/null || echo "ERR")
+for f in billing_country billing_address_1 billing_address_2 billing_city billing_state billing_postcode billing_company; do
   grep -q "$f" <<< "$KEYS" && bad "주소 필드 잔존: $f" || ok "제거됨: $f"
 done
 for f in billing_last_name billing_phone billing_email; do

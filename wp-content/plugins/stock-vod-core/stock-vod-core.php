@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
  * 이름/연락처/이메일은 유지한다.
  */
 add_filter( 'woocommerce_checkout_fields', function ( array $fields ): array {
-	foreach ( [ 'country', 'address_1', 'address_2', 'city', 'state', 'postcode' ] as $key ) {
+	foreach ( [ 'country', 'address_1', 'address_2', 'city', 'state', 'postcode', 'company' ] as $key ) {
 		unset( $fields['billing'][ 'billing_' . $key ] );
 	}
 	$fields['shipping'] = [];
