@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# TASK-0203 검증: WooCommerce + 코어 플러그인 번들 + KRW + 디지털 상품 설정
+set -euo pipefail
+
+BASE_URL="${1:-http://localhost:8080}"
+FAIL=0
+wp() { docker compose exec -T wpcli wp "$@" 2>/dev/null; }
+
+ok()  { echo "PASS  $1"; }
+bad() { echo "FAIL  $1"; FAIL=1; }
+
+echo "== 플러그인 번들 활성 상태 =="
+for p in woocommerce tutor loggedin stock-vod-core; do
+  wp plugin is-active "$p" && ok "플러그인 활성: $p" || bad "플러그인 미활성: $p"
+done
+
+echo "== WooCommerce 기본 세팅 =="
+[ "$(wp option get woocommerce_currency)" = "KRW" ] \
+  && ok "화폐 KRW" || bad "화폐=$(wp option get woocommerce_currency)"
+[ "$(wp option get woocommerce_default_country)" = "KR" ] \
+  && ok "기본 국가 KR" || bad "기본 국가=$(wp option get woocommerce_default_country)"
+[ "$(wp option get woocommerce_ship_to_countries)" = "disabled" ] \
+  && ok "배송지 수집 비활성" || bad "배송 설정=$(wp option get woocommerce_ship_to_countries)"
+
+echo "== 결제 필드 정리 (디지털 상품: 주소·우편번호 제거) =="
+# stock-vod-core가 woocommerce_checkout_fields 필터로 주소계열을 제거해야 함
+KEYS=$(wp eval 'echo implode(",", array_keys(apply_filters("woocommerce_checkout_fields", array("billing"=>array("billing_country"=>1,"billing_address_1"=>1,"billing_address_2"=>1,"billing_city"=>1,"billing_state"=>1,"billing_postcode"=>1,"billing_last_name"=>1,"billing_phone"=>1,"billing_email"=>1)))["billing"]));' 2>/dev/null || echo "ERR")
+for f in billing_country billing_address_1 billing_address_2 billing_city billing_state billing_postcode; do
+  grep -q "$f" <<< "$KEYS" && bad "주소 필드 잔존: $f" || ok "제거됨: $f"
+done
+for f in billing_last_name billing_phone billing_email; do
+  grep -q "$f" <<< "$KEYS" && ok "유지됨: $f" || bad "필수 필드가 제거됨: $f (keys=$KEYS)"
+done
+
+echo "== 배송 필드 전체 제거 =="
+SHIPKEYS=$(wp eval 'echo implode(",", array_keys(apply_filters("woocommerce_checkout_fields", array("shipping"=>array("shipping_address_1"=>1,"shipping_city"=>1,"shipping_postcode"=>1)))["shipping"]));' 2>/dev/null || echo "ERR")
+[ -z "$SHIPKEYS" ] && ok "shipping 필드 전체 제거" || bad "shipping 필드 잔존: $SHIPKEYS"
+
+echo
+if [ "$FAIL" -eq 0 ]; then echo "ALL PASS"; else echo "FAILURES FOUND"; exit 1; fi

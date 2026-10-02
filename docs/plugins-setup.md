@@ -1,0 +1,39 @@
+# WooCommerce 및 코어 플러그인 번들 (TASK-0203)
+
+> 작성일: 2026-10-02
+> 산출물: 활성 플러그인 구성 + `wp-content/plugins/stock-vod-core/` + `scripts/verify-shop.sh`
+
+## 설치된 코어 번들
+
+| 플러그인 | 용도 | 비고 |
+| --- | --- | --- |
+| WooCommerce | 디지털 상품 판매·주문 | 무료 |
+| Tutor LMS | 강의·커리큘럼·진도율 | 무료 버전(Pro는 TASK-04xx에서 라이선스 필요 시 판단) |
+| Loggedin | 동시 접속 세션 제한 | TASK-0402 연계 |
+| stock-vod-core | 커스텀 기능(아래) | 자체 플러그인 |
+
+## WooCommerce 기본 세팅 (wp-cli 적용)
+
+- `woocommerce_currency = KRW`, `woocommerce_default_country = KR`
+- `woocommerce_ship_to_countries = disabled` — 디지털 상품이라 배송지 수집 없음
+- `woocommerce_enable_guest_checkout = no` — 수강 권한·보관함 연동을 위해 회원 필수
+
+## stock-vod-core 플러그인
+
+- `woocommerce_checkout_fields` 필터: billing 주소 6종(country/address_1/address_2/city/state/postcode) 제거, shipping 필드 전체 제거 — 성·연락처·이메일만 유지 (DESIGN.md §6.5)
+- `woocommerce_cart_needs_shipping_address = false` — 배송 단계 스킵
+
+## 자동 생성 페이지
+
+Woo: `shop`, `cart`, `checkout`, `my-account` / Tutor: `dashboard`, `student-registration`, `instructor-registration`
+
+## 검증
+
+```bash
+./scripts/verify-shop.sh   # ALL PASS
+```
+
+## 잔여 사항
+
+- PortOne 결제 연동은 TASK-0501 (상점 키·계약 필요)
+- WooCommerce Subscriptions(유료)는 TASK-0504 멤버십 단계에서 구매 여부 결정
