@@ -2,13 +2,14 @@
 /**
  * Plugin Name: Stock VOD Core
  * Description: 주식 교육 VOD·전자책 플랫폼 커스텀 기능 — WooCommerce 디지털 상품 결제 필드 정리 (TASK-0203)
- * Version: 0.2.9
+ * Version: 0.2.10
  */
 
 defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/includes/ux-setup.php';
 require_once __DIR__ . '/includes/search.php';
+require_once __DIR__ . '/includes/public-vimeo.php';
 
 /**
  * 디지털 상품 전용 스토어: 배송지·주소 입력 필드 제거 (DESIGN.md §6.5).
@@ -320,7 +321,7 @@ add_action( 'wp_enqueue_scripts', function () {
 		'sv-lightbox',
 		plugins_url( 'assets/lightbox.js', __FILE__ ),
 		[],
-		'0.1.0',
+		'0.2.10',
 		true
 	);
 } );
@@ -335,6 +336,7 @@ function sv_free_course_card( WP_Post $post ): string {
 		: '<div class="sv-card__thumb sv-card__thumb--empty" aria-hidden="true"></div>';
 
 	return '<button type="button" class="sv-card sv-card--course"'
+		. sv_public_vimeo_source_attrs( $post->ID )
 		. ' data-video="' . esc_url( $video ) . '"'
 		. ' data-title="' . esc_attr( $post->post_title ) . '">'
 		. '<span class="sv-card__media">' . $thumb_html . '<span class="sv-card__play" aria-hidden="true">▶</span></span>'
@@ -385,6 +387,7 @@ add_action( 'wp_footer', function () {
 		. '<div class="sv-lightbox__frame"><iframe title="강의 영상" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>'
 		. '<p class="sv-lightbox__notice" role="alert" hidden></p>'
 		. '<p class="sv-lightbox__title"></p>'
+		. '<div class="sv-lightbox__source" hidden><span class="sv-lightbox__publisher"></span><a class="sv-btn sv-btn--secondary" target="_blank" rel="noopener noreferrer">Vimeo 원본 보기 <span aria-hidden="true">↗</span></a></div>'
 		. '<div class="sv-lightbox__actions">'
 		. '<button type="button" class="sv-btn sv-btn--secondary sv-lightbox__done" hidden>수강 완료로 표시</button>'
 		. '</div>'
@@ -643,7 +646,7 @@ function sv_lesson_row( WP_Post $lesson, int $course_id, int $num, array $done =
 	if ( $free ) {
 		// 무료 맛보기: URL 직접 노출 OK (공개 영상)
 		$video = get_post_meta( $lesson->ID, 'sv_video_url', true );
-		$open  = '<button type="button" class="sv-lesson sv-lesson--play' . ( $watched ? ' sv-lesson--done' : '' ) . '" data-video="' . esc_url( $video ) . '" data-title="' . esc_attr( $lesson->post_title ) . '" data-lesson-id="' . $lesson->ID . '">';
+		$open  = '<button type="button" class="sv-lesson sv-lesson--play' . ( $watched ? ' sv-lesson--done' : '' ) . '" data-video="' . esc_url( $video ) . '" data-title="' . esc_attr( $lesson->post_title ) . '" data-lesson-id="' . $lesson->ID . '"' . sv_public_vimeo_source_attrs( $lesson->ID ) . '>';
 		$end   = '</button>';
 	} elseif ( $access ) {
 		// 유료 강의: 영상 URL은 DOM에 두지 않고 서버 게이트(권한+일일 한도)로 발급

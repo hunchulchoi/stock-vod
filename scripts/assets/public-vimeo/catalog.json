@@ -1,0 +1,54 @@
+[
+  {
+    "video_id": "345199890",
+    "title": "[공개 영상] 캔들매매의 배경과 원리",
+    "cover_title": "캔들매매 기초",
+    "lesson_title": "캔들매매의 배경과 원리",
+    "description": "공개된 캔들매매 강의에서 접근 방식의 배경과 원리를 살펴보는 참고 영상입니다.",
+    "preparation": "제작자는 「주식캔들매매법」을 읽은 뒤 시청하는 것을 권장합니다.",
+    "source_url": "https://vimeo.com/345199890",
+    "original_title": "[주식캔들매매법] 1강. 캔들매매법의 탄생 배경과 원리",
+    "author": "candlemaster",
+    "duration": 983,
+    "metadata_checked_at": "2026-10-02"
+  },
+  {
+    "video_id": "345200937",
+    "title": "[공개 영상] 장기투자 구간의 개념",
+    "cover_title": "장기투자 구간 읽기",
+    "lesson_title": "장기투자 구간의 개념",
+    "description": "장기투자에 유리한 구간을 설명하는 공개 참고 영상입니다.",
+    "preparation": "제작자는 「주식캔들매매법」을 읽은 뒤 시청하는 것을 권장합니다.",
+    "source_url": "https://vimeo.com/345200937",
+    "original_title": "[주식캔들매매법] 2강. 장기투자에 유리한 구간의 개념",
+    "author": "candlemaster",
+    "duration": 1042,
+    "metadata_checked_at": "2026-10-02"
+  },
+  {
+    "video_id": "240117866",
+    "title": "[공개 영상] 종합차트 화면과 지표 설정",
+    "cover_title": "종합차트 사용 안내",
+    "lesson_title": "종합차트 화면과 지표 설정",
+    "description": "DB증권의 종합차트 화면, 화면 분할과 차트·지표 설정을 안내하는 공개 영상입니다.",
+    "preparation": "공개 당시의 HTS 화면 안내이며, 현재 프로그램 화면과는 차이가 있을 수 있습니다.",
+    "source_url": "https://vimeo.com/240117866",
+    "original_title": "6. 종합차트",
+    "author": "DB증권",
+    "duration": 447,
+    "metadata_checked_at": "2026-10-02"
+  },
+  {
+    "video_id": "1226807710",
+    "title": "[공개 영상] 트레이딩뷰 RSI 설정과 활용",
+    "cover_title": "RSI 지표 설정과 활용",
+    "lesson_title": "트레이딩뷰 RSI 설정과 활용",
+    "description": "RSI의 개념과 트레이딩뷰 차트에서 지표를 설정하고 활용하는 방법을 설명하는 공개 가이드입니다.",
+    "preparation": "원본 제작자의 트레이딩뷰 교육·가이드 영상입니다.",
+    "source_url": "https://vimeo.com/1226807710",
+    "original_title": "[LAYERZ] 트레이딩뷰 RSI 보조지표 설정 및 활용법 가이드 영상",
+    "author": "레이어즈",
+    "duration": 400,
+    "metadata_checked_at": "2026-10-02"
+  }
+]

@@ -16,11 +16,22 @@ document.addEventListener( 'DOMContentLoaded', () => {
 	const notice  = lb && lb.querySelector( '.sv-lightbox__notice' );
 	const doneBtn = lb && lb.querySelector( '.sv-lightbox__done' );
 	const dialog  = lb && lb.querySelector( '.sv-lightbox__dialog' );
+	const source  = lb && lb.querySelector( '.sv-lightbox__source' );
 	if ( ! lb || ! frame || ! dialog ) return;
 
 	const cfg = window.svSettings || {};
 	let lastFocus = null;
 	let curLesson = 0;
+	const setSource = ( trigger ) => {
+		if ( ! source ) return;
+		const url = trigger && trigger.dataset.sourceUrl;
+		const valid = typeof url === 'string' && /^https:\/\/vimeo\.com\/[0-9]+$/.test( url );
+		source.hidden = ! valid;
+		const link = source.querySelector( 'a' );
+		if ( valid ) link.href = url;
+		else link.removeAttribute( 'href' );
+		source.querySelector( '.sv-lightbox__publisher' ).textContent = valid ? `원본 제작: ${ trigger.dataset.sourceAuthor || 'Vimeo 공개 영상' }` : '';
+	};
 
 	const api = ( path, body ) => fetch( cfg.apiBase + path, {
 		method: 'POST',
@@ -30,6 +41,7 @@ document.addEventListener( 'DOMContentLoaded', () => {
 
 	const open = ( trigger, video ) => {
 		lastFocus = trigger;
+		setSource( trigger );
 		frame.src = video;
 		frameW.hidden = false;
 		notice.hidden = true;
@@ -41,6 +53,7 @@ document.addEventListener( 'DOMContentLoaded', () => {
 
 	const openDenied = ( trigger, msg, resetAt ) => {
 		lastFocus = trigger;
+		setSource( null );
 		frame.removeAttribute( 'src' );
 		frameW.hidden = true;
 		notice.textContent = msg + ( resetAt ? ` 다음 강의는 ${ new Date( resetAt ).toLocaleString( 'ko-KR' ) }에 열립니다.` : '' );
@@ -56,6 +69,7 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		frame.removeAttribute( 'src' );   // 재생 중지
 		document.body.style.overflow = '';
 		curLesson = 0;
+		setSource( null );
 		if ( lastFocus ) lastFocus.focus();
 	};
 
@@ -114,7 +128,7 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		if ( lb.hidden ) return;
 		if ( e.key === 'Escape' ) { close(); return; }
 		if ( e.key !== 'Tab' ) return;
-		const focusables = dialog.querySelectorAll( 'button, iframe, [tabindex]:not([tabindex="-1"])' );
+		const focusables = [ ...dialog.querySelectorAll( 'button, a[href], iframe, [tabindex]:not([tabindex="-1"])' ) ].filter( ( el ) => el.getClientRects().length && ! el.disabled );
 		if ( ! focusables.length ) return;
 		const first = focusables[ 0 ];
 		const last  = focusables[ focusables.length - 1 ];
