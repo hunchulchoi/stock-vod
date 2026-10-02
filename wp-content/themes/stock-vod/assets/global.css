@@ -138,6 +138,47 @@ a:hover { color: var(--sv-primary); }
 .sv-ticker--failed .sv-ticker__track,
 .sv-ticker--failed .sv-ticker__pause { display: none; }
 
+/* --- TASK-0302: 금융 2단 섹션 (차트 60% + 속보 40%) --- */
+.sv-market {
+	display: grid;
+	grid-template-columns: 6fr 4fr;   /* PC 차트 60% · 뉴스 40% (DESIGN.md §4) */
+	gap: 24px;
+	margin: 24px 0;
+}
+@media (max-width: 1199px) {          /* Tablet·Mobile: 수직 적층 */
+	.sv-market { grid-template-columns: 1fr; }
+}
+
+/* 외부 위젯 래퍼 + 실패 폴백 */
+.sv-widget {
+	position: relative;
+	min-height: 400px;
+	background: var(--sv-surface);
+	border: 1px solid var(--sv-border);
+	border-radius: var(--sv-radius-card);
+	overflow: hidden;
+}
+.sv-widget .tradingview-widget-container,
+.sv-widget .tradingview-widget-container__widget,
+.sv-widget iframe {
+	position: absolute;
+	inset: 0;
+	height: 100% !important;
+	width: 100% !important;
+}
+.sv-widget__fallback {
+	display: none;
+	position: absolute;
+	inset: 0;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	font-size: 14px;
+	color: var(--sv-text-secondary);
+}
+.sv-widget--failed .sv-widget__fallback { display: flex; }
+.sv-widget--failed .tradingview-widget-container { display: none; }
+
 /* ==========================================================================
    공통 컴포넌트 (§5) — 테마 템플릿화용 유틸리티 클래스
    ========================================================================== */

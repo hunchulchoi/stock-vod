@@ -16,6 +16,13 @@
 - 프론트 페이지 `wp_body_open` 최상단 자동 주입 + `[sv_ticker]` 숏코드
 - 실패 폴백: 서버 데이터 없음 또는 fetch 실패 시 "다시 시도" 안내
 
+## TASK-0302 — 금융 2단 섹션
+
+- `[sv_market_section]` 숏코드를 홈 페이지 본문에 삽입
+- 좌 60%: TradingView Advanced Chart (KRX:KOSPI, 캔들, 다크, 한국식 양/음봉 색상 파라미터 시도 — 위젯 미지원 시 기본값)
+- 우 40%: TradingView Top Stories 타임라인 (market/stock, 다크, kr) — 위젯 자체 갱신 주기에 따름
+- 공통 `.sv-widget` 래퍼 + JS 8초 감지 실패 폴백(각 영역 독립)
+
 ## 확인 필요
 
 - 시세 데이터는 Yahoo 무료 지연 데이터 — 실서비스는 정식 시세 라이선스(또는 허용 범위) 결정 필요

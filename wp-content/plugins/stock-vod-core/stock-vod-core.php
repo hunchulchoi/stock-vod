@@ -125,6 +125,56 @@ function sv_render_ticker(): string {
 
 add_shortcode( 'sv_ticker', 'sv_render_ticker' );
 
+/* ==========================================================================
+ * TASK-0302: 2단 금융 섹션 — 트레이딩뷰 차트(60%) + 금융속보(40%)
+ * 외부 위젯 실패 시 각 영역에 폴백 안내 (DESIGN.md §5·§8).
+ * ========================================================================== */
+
+function sv_tv_widget( string $script, array $config, string $fail_label ): string {
+	return '<div class="sv-widget">'
+		. '<div class="sv-widget__fallback" role="status">' . esc_html( $fail_label )
+		. ' <button type="button" class="sv-ticker__retry" onclick="location.reload()">다시 시도</button></div>'
+		. '<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div>'
+		. '<script type="text/javascript" src="https://s3.tradingview.com/external-embedding/' . esc_attr( $script ) . '" async>'
+		. wp_json_encode( $config, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE )
+		. '</script></div></div>';
+}
+
+function sv_render_market_section(): string {
+	$chart = sv_tv_widget( 'embed-widget-advanced-chart.js', [
+		'symbol'            => 'KRX:KOSPI',
+		'interval'          => 'D',
+		'theme'             => 'dark',
+		'style'             => '1',          // 캔들 차트
+		'locale'            => 'kr',
+		'hide_side_toolbar' => false,
+		'allow_symbol_change' => true,
+		// 한국식 양/음봉 색상 (미지원 시 위젯 기본값 적용)
+		'upColor'           => '#F04452',
+		'downColor'         => '#3182F6',
+		'borderUpColor'     => '#F04452',
+		'borderDownColor'   => '#3182F6',
+		'wickUpColor'       => '#F04452',
+		'wickDownColor'     => '#3182F6',
+	], '차트를 불러오지 못했습니다.' );
+
+	$news = sv_tv_widget( 'embed-widget-timeline.js', [
+		'feedMode'      => 'market',
+		'market'        => 'stock',
+		'isTransparent' => true,
+		'displayMode'   => 'regular',
+		'colorTheme'    => 'dark',
+		'locale'        => 'kr',
+	], '금융 속보를 불러오지 못했습니다.' );
+
+	return '<section class="sv-market" aria-label="시장 차트와 금융 속보">'
+		. '<div class="sv-market__chart">' . $chart . '</div>'
+		. '<div class="sv-market__news">' . $news . '</div>'
+		. '</section>';
+}
+
+add_shortcode( 'sv_market_section', 'sv_render_market_section' );
+
 // 메인 대시보드 최상단 자동 주입 (body 직후, 헤더 위)
 add_action( 'wp_body_open', function () {
 	if ( is_front_page() ) {

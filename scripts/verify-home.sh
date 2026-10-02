@@ -47,5 +47,18 @@ TICKER_JSON=$(curl -sf "$BASE_URL/wp-json/sv/v1/ticker" || true)
 python3 -c "import json,sys; d=json.loads(sys.stdin.read()); items=d.get('items',[]); sys.exit(0 if (len(items)>=6 and d.get('delayed')) else 1)" <<< "$TICKER_JSON" \
   && ok "REST /sv/v1/ticker: 항목≥6 + 지연 시세 표기" || bad "REST 응답 부족: $TICKER_JSON"
 
+echo "== TASK-0302 금융 2단 섹션 (차트 60% + 속보 40%) =="
+grep -q 'sv-market' <<< "$HTML" && ok "sv-market 섹션" || bad "sv-market 없음"
+grep -q 'embed-widget-advanced-chart' <<< "$HTML" && ok "고급 차트 임베드" || bad "차트 임베드 없음"
+grep -q 'embed-widget-timeline' <<< "$HTML" && ok "Top Stories 타임라인 임베드" || bad "속보 임베드 없음"
+grep -qF 'KRX:KOSPI' <<< "$HTML" && ok "차트 기본 심볼 KOSPI" || bad "차트 심볼 없음"
+grep -o 'sv-widget__fallback' <<< "$HTML" | uniq -c | grep -qE '^\s*2' \
+  && ok "차트·속보 각각 실패 폴백" || bad "위젯 폴백 2개 아님"
+grep -qE 'grid-template-columns:\s*60%|3fr 2fr|6fr 4fr' <<< "$CSS" \
+  && ok "PC 60/40 그리드" || bad "60/40 그리드 없음"
+grep -qE 'sv-market[^{]*\{[^}]*grid-template-columns:\s*1fr' <<< "$CSS" \
+  || grep -q 'grid-template-columns: 1fr' <<< "$CSS" \
+  && ok "모바일/태블릿 수직 적층" || bad "적층 규칙 없음"
+
 echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL PASS"; else echo "FAILURES FOUND"; exit 1; fi

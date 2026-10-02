@@ -44,7 +44,8 @@ CART_ID=$(wp option get woocommerce_cart_page_id)
 
 echo "== 정적 프론트 페이지 =="
 if ! wp post list --post_type=page --name=home --format=ids | grep -q .; then
-  HOME_ID=$(wp post create --post_type=page --post_title='홈' --post_name=home --post_status=publish --porcelain)
+  HOME_ID=$(wp post create --post_type=page --post_title='홈' --post_name=home \
+    --post_status=publish --post_content='[sv_market_section]' --porcelain)
 else
   HOME_ID=$(wp post list --post_type=page --name=home --format=ids | head -1)
 fi

@@ -72,4 +72,13 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		}
 		setInterval( refresh, 60000 );
 	} );
+
+	// 외부 위젯(.sv-widget) 공통 실패 감지: 8초 내 iframe 미생성 시 폴백 표시
+	document.querySelectorAll( '.sv-widget' ).forEach( ( w ) => {
+		setTimeout( () => {
+			if ( ! w.querySelector( 'iframe' ) ) {
+				w.classList.add( 'sv-widget--failed' );
+			}
+		}, 8000 );
+	} );
 } );
