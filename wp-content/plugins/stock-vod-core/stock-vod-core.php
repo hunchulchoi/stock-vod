@@ -241,12 +241,41 @@ function sv_render_free_courses(): string {
 		. '<p class="sv-lightbox__title"></p>'
 		. '</div></div>';
 
-	return '<section class="sv-courses" aria-label="무료 특강">'
+	return '<section class="sv-courses" id="sv-courses" aria-label="무료 특강">'
 		. '<div class="sv-card-grid sv-card-grid--carousel">' . $cards . '</div>'
 		. $lightbox . '</section>';
 }
 
 add_shortcode( 'sv_free_courses', 'sv_render_free_courses' );
+
+/* ==========================================================================
+ * TASK-0304: 리드마그넷 히어로 — 유튜브 유입 → 무료 PDF → 회원가입
+ * 비로그인: 가입 유도(my-account), 로그인: PDF 즉시 다운로드 버튼.
+ * PDF 자산 URL은 옵션 sv_lead_pdf_url (seed-demo.sh가 등록).
+ * ========================================================================== */
+
+function sv_pdf_cta(): string {
+	$pdf_url = get_option( 'sv_lead_pdf_url' );
+	if ( is_user_logged_in() && $pdf_url ) {
+		return '<a class="sv-btn sv-btn--primary" href="' . esc_url( $pdf_url ) . '" download>무료 PDF 다운로드</a>'
+			. '<p class="sv-hero__note">가입 감사합니다 — 버튼을 눌러 PDF를 받으세요.</p>';
+	}
+	return '<a class="sv-btn sv-btn--primary" href="' . esc_url( home_url( '/my-account/' ) ) . '">가입하고 무료 PDF 받기</a>'
+		. '<p class="sv-hero__note">가입 후 이 페이지에서 바로 다운로드할 수 있습니다.</p>';
+}
+
+function sv_render_hero(): string {
+	return '<section class="sv-hero">'
+		. '<p class="sv-hero__eyebrow">유튜브 무료 특강 시리즈</p>'
+		. '<h1 class="sv-hero__title">유튜브에서 본 전략,<br>지금 무료로 이어서 배우세요</h1>'
+		. '<p class="sv-hero__desc">차트 읽기부터 실전 매매까지 — 입문자용 무료 강의와 핵심 정리 PDF를 제공합니다.</p>'
+		. '<div class="sv-hero__actions">'
+		. sv_pdf_cta()
+		. '<a class="sv-btn sv-btn--secondary" href="#sv-courses">무료 강의 보기</a>'
+		. '</div></section>';
+}
+
+add_shortcode( 'sv_hero', 'sv_render_hero' );
 
 // 메인 대시보드 최상단 자동 주입 (body 직후, 헤더 위)
 add_action( 'wp_body_open', function () {

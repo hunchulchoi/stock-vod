@@ -35,9 +35,35 @@ PY
   done
 fi
 
-# 홈 페이지 본문: 금융 섹션 + 무료 특강
+# 리드마그넷용 샘플 PDF (TASK-0304) — 멱등
+if ! wp option get sv_lead_pdf_url 2>/dev/null | grep -q http; then
+  python3 - <<'PY'
+pdf = b"""%PDF-1.4
+1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
+2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
+3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj
+4 0 obj<</Length 90>>stream
+BT /F1 24 Tf 72 720 Td (Stock VOD - Free PDF Sample) Tj 0 -40 Td (Demo lead magnet.) Tj ET
+endstream
+endobj
+5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj
+xref
+trailer<</Root 1 0 R>>
+%%EOF"""
+open('/tmp/sample.pdf','wb').write(pdf)
+PY
+  docker cp /tmp/sample.pdf stock-vod-wpcli-1:/tmp/sample.pdf
+  MID=$(wp media import /tmp/sample.pdf --title="무료 PDF 샘플" --porcelain)
+  ATT=$(wp post meta get "$MID" _wp_attached_file)
+  wp option update sv_lead_pdf_url "$(wp option get siteurl)/wp-content/uploads/$ATT" >/dev/null
+  echo "시드: 무료 PDF (media id=$MID)"
+fi
+
+# 홈 페이지 본문: 히어로 → 금융 섹션 → 무료 특강 (DESIGN.md §6.1 순서)
 HOME_ID=$(wp option get page_on_front)
-wp post update "$HOME_ID" --post_content='[sv_market_section]
+wp post update "$HOME_ID" --post_content='[sv_hero]
+
+[sv_market_section]
 
 [sv_free_courses]'
 echo "홈 페이지 본문 갱신 (id=$HOME_ID)"

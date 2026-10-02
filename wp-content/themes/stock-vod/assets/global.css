@@ -309,6 +309,55 @@ body.sv-has-bottom-bar {
 }
 .sv-overlay { background: rgba(11, 14, 20, .8); }
 
+/* --- TASK-0304: 리드마그넷 히어로 --- */
+.sv-hero {
+	margin: 48px auto;
+	padding: 64px 32px;
+	max-width: 960px;
+	text-align: center;
+	background:
+		radial-gradient(ellipse 60% 50% at 50% 0%, rgba(37, 99, 235, .18), transparent),
+		var(--sv-surface);
+	border: 1px solid var(--sv-border);
+	border-radius: var(--sv-radius-card);
+}
+.sv-hero__eyebrow {
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--sv-primary-hover);
+	letter-spacing: .02em;
+}
+.sv-hero__title {
+	margin: 16px 0;
+	font-size: 32px;
+	font-weight: 800;
+	line-height: 1.25;
+	color: var(--sv-text-primary);
+}
+.sv-hero__desc {
+	margin: 0 auto 32px;
+	max-width: 480px;
+	font-size: 16px;
+	color: var(--sv-text-secondary);
+}
+.sv-hero__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	justify-content: center;
+	align-items: center;
+}
+.sv-hero__note {
+	flex-basis: 100%;
+	margin: 4px 0 0;
+	font-size: 13px;
+	color: var(--sv-text-muted);
+}
+@media (max-width: 767px) {
+	.sv-hero { padding: 40px 20px; margin: 24px 0; }
+	.sv-hero__title { font-size: 24px; }
+}
+
 /* --- TASK-0303: 무료 특강 라이트박스 --- */
 .sv-lightbox {
 	position: fixed;

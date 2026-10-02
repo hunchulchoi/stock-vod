@@ -33,3 +33,11 @@
 ```bash
 ./scripts/verify-home.sh   # ALL PASS (프론트 페이지·위젯·심볼 6종·44px·다크)
 ```
+
+## TASK-0303 — 무료 특강 카드 + 라이트박스
+
+- `[sv_free_courses]`: Tutor `courses` CPT 중 `sv_video_url` 메타 보유(비어있지 않은) 포스트를 카드로 렌더 (썸네일·무료/난이도 배지·제목·재생시간)
+- 라이트박스: `plugins/stock-vod-core/assets/lightbox.js` — 카드 클릭 시 iframe 주입 재생, Esc·오버레이·닫기로 종료+재생 중지, 포커스 트랩·복귀
+- 다이얼로그 `max-height: 100dvh` + 닫기 버튼 내부 배치(저해상도 대응)
+- 알려진 한계: 영상 iframe 포커스 중엔 Esc가 부모 문서에 전달되지 않음(외부 도메인 브라우저 한계) — 닫기 버튼 상시 노출로 대응
+- 데모 시드: `scripts/seed-demo.sh` (멱등, 코스 3개 + 썸네일)
