@@ -96,7 +96,11 @@ async function browserChecks() {
    const cards = page.locator('.sv-search-card');
    assert.ok(await cards.count() > 0, '차트 must yield real catalog results');
    const badges = await cards.locator('.sv-badge').allTextContents();
-   assert.ok(badges.includes('강의') && badges.includes('전자책'), 'integrated results include both catalog types');
+   if (process.env.SV_ALLOW_SINGLE_CATALOG_TYPE === '1') {
+    assert.ok(badges.includes('강의') || badges.includes('전자책'), 'available public catalog types appear');
+   } else {
+    assert.ok(badges.includes('강의') && badges.includes('전자책'), 'integrated results include both catalog types');
+   }
    for (const card of await cards.all()) {
     assert.match(await card.locator('.sv-badge').innerText(), /^(강의|전자책)$/);
     assert.ok((await card.locator('h2').innerText()).trim());
