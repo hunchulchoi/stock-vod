@@ -33,5 +33,8 @@ add_action( 'wp_enqueue_scripts', function () {
 	);
 	wp_localize_script( 'stock-vod-global', 'svSettings', [
 		'tickerApi' => esc_url_raw( rest_url( 'sv/v1/ticker' ) ),
+		'apiBase'   => esc_url_raw( rest_url( 'sv/v1/' ) ),
+		'nonce'     => wp_create_nonce( 'wp_rest' ),
+		'loggedIn'  => is_user_logged_in(),
 	] );
 }, 20 );

@@ -246,7 +246,11 @@ add_action( 'wp_footer', function () {
 		. '<div class="sv-lightbox__dialog sv-modal" role="dialog" aria-modal="true" aria-label="영상 재생">'
 		. '<button type="button" class="sv-lightbox__close" data-lb-close aria-label="닫기">✕</button>'
 		. '<div class="sv-lightbox__frame"><iframe title="강의 영상" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>'
+		. '<p class="sv-lightbox__notice" role="alert" hidden></p>'
 		. '<p class="sv-lightbox__title"></p>'
+		. '<div class="sv-lightbox__actions">'
+		. '<button type="button" class="sv-btn sv-btn--secondary sv-lightbox__done" hidden>수강 완료로 표시</button>'
+		. '</div>'
 		. '</div></div>'; // phpcs:ignore — 내부 생성 마크업
 } );
 
@@ -284,6 +288,114 @@ function sv_render_hero(): string {
 add_shortcode( 'sv_hero', 'sv_render_hero' );
 
 /* ==========================================================================
+ * TASK-0405: 학습 진도율 트래킹 + 일일 시청 분량 제한 (하루 N강)
+ * - 유료 강의 영상 URL은 DOM에 노출하지 않고 POST /sv/v1/lesson-open 으로
+ *   서버에서 권한·일일 한도 판정 후 발급 (우회 방지)
+ * - 일일 한도: 옵션 sv_daily_limit (기본 3) — 데모 기본값, 실제 정책 확정 필요
+ * - 진도율: user meta sv_progress_{course_id} = {lesson_id: timestamp}
+ * ========================================================================== */
+
+function sv_lesson_course_id( int $lesson_id ): int {
+	$topic = (int) ( get_post( $lesson_id )->post_parent ?? 0 );
+	return (int) ( get_post( $topic )->post_parent ?? 0 );
+}
+
+function sv_watch_key( int $uid ): string {
+	return 'sv_watch_' . gmdate( 'Ymd' ) . '_' . $uid;
+}
+
+function sv_watch_today( int $uid ): array {
+	$w = get_user_meta( $uid, sv_watch_key( $uid ), true );
+	return is_array( $w ) ? $w : [];
+}
+
+/** 강의 오픈 판정: 권한 → 일일 한도(무료 맛보기는 한도 제외) → 영상 URL 발급 */
+function sv_lesson_open( int $uid, int $lesson_id ): array {
+	$lesson = get_post( $lesson_id );
+	if ( ! $lesson || 'lesson' !== $lesson->post_type ) {
+		return [ 'ok' => false, 'message' => '강의를 찾을 수 없습니다.' ];
+	}
+	$course_id = sv_lesson_course_id( $lesson_id );
+	if ( ! sv_lesson_access( $lesson_id, $course_id ) ) {
+		return [ 'ok' => false, 'message' => '이용 권한이 없습니다. 구매 후 이용 가능합니다.' ];
+	}
+	$is_free = '1' === (string) get_post_meta( $lesson_id, 'sv_lesson_free', true );
+	if ( ! $is_free ) {
+		$limit   = max( 1, (int) get_option( 'sv_daily_limit', 3 ) );
+		$watched = sv_watch_today( $uid );
+		if ( ! in_array( $lesson_id, $watched, true ) && count( $watched ) >= $limit ) {
+			return [
+				'ok'       => false,
+				'limit'    => true,
+				'message'  => '오늘 수강 가능한 분량을 모두 이용했습니다.',
+				// 데모: 자정 해제 가정 (실제 해제 시각은 정책 확정 필요)
+				'reset_at' => gmdate( 'c', strtotime( 'tomorrow 00:00:00' ) ),
+			];
+		}
+		$watched[] = $lesson_id;
+		update_user_meta( $uid, sv_watch_key( $uid ), array_unique( $watched ) );
+	}
+	$video = get_post_meta( $lesson_id, 'sv_video_url', true );
+	if ( ! $video ) {
+		return [ 'ok' => false, 'message' => '영상이 아직 등록되지 않았습니다.' ];
+	}
+	return [ 'ok' => true, 'video' => $video, 'title' => $lesson->post_title, 'lesson_id' => $lesson_id ];
+}
+
+function sv_course_progress( int $uid, int $course_id ): array {
+	$done = get_user_meta( $uid, 'sv_progress_' . $course_id, true );
+	$done = is_array( $done ) ? $done : [];
+	$total = 0;
+	foreach ( get_posts( [
+		'post_type' => 'topics', 'post_parent' => $course_id,
+		'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids',
+	] ) as $t ) {
+		$total += count( get_posts( [
+			'post_type' => 'lesson', 'post_parent' => $t,
+			'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids',
+		] ) );
+	}
+	return [
+		'done'   => $done,
+		'total'  => $total,
+		'pct'    => $total ? round( count( $done ) / $total * 100 ) : 0,
+	];
+}
+
+add_action( 'rest_api_init', function () {
+	// 강의 오픈(권한+일일 한도 서버 판정) — 로그인 필수
+	register_rest_route( 'sv/v1', '/lesson-open', [
+		'methods'             => 'POST',
+		'callback'            => fn( WP_REST_Request $r ) => rest_ensure_response(
+			sv_lesson_open( get_current_user_id(), (int) $r['lesson_id'] )
+		),
+		'permission_callback' => 'is_user_logged_in',
+		'args'                => [ 'lesson_id' => [ 'required' => true, 'type' => 'integer' ] ],
+	] );
+	// 수강 완료 표시 → 진도율 반환
+	register_rest_route( 'sv/v1', '/progress', [
+		'methods'             => 'POST',
+		'callback'            => function ( WP_REST_Request $r ) {
+			$uid       = get_current_user_id();
+			$lesson_id = (int) $r['lesson_id'];
+			$course_id = sv_lesson_course_id( $lesson_id );
+			if ( ! sv_lesson_access( $lesson_id, $course_id ) ) {
+				return new WP_Error( 'forbidden', '권한 없음', [ 'status' => 403 ] );
+			}
+			$key  = 'sv_progress_' . $course_id;
+			$done = get_user_meta( $uid, $key, true );
+			$done = is_array( $done ) ? $done : [];
+			$done[ $lesson_id ] = time();
+			update_user_meta( $uid, $key, $done );
+			$p = sv_course_progress( $uid, $course_id );
+			return rest_ensure_response( [ 'ok' => true, 'pct' => $p['pct'], 'done' => array_keys( $done ) ] );
+		},
+		'permission_callback' => 'is_user_logged_in',
+		'args'                => [ 'lesson_id' => [ 'required' => true, 'type' => 'integer' ] ],
+	] );
+} );
+
+/* ==========================================================================
  * TASK-0404: 코스 상세 커리큘럼 아코디언 + 권한별 열람 제어
  * 구조: courses → topics(post_parent=course) → lesson(post_parent=topic)
  * 접근: sv_lesson_free=1(무료 맛보기) 또는 수강 등록 회원. 나머지는 잠금.
@@ -306,33 +418,36 @@ function sv_lesson_access( int $lesson_id, int $course_id ): bool {
 	return false;
 }
 
-function sv_lesson_row( WP_Post $lesson, int $course_id, int $num ): string {
+function sv_lesson_row( WP_Post $lesson, int $course_id, int $num, array $done = [] ): string {
 	$duration = get_post_meta( $lesson->ID, 'sv_duration', true );
-	$video    = sv_lesson_access( $lesson->ID, $course_id )
-		? get_post_meta( $lesson->ID, 'sv_video_url', true ) : '';
-	// 무료 맛보기 배지는 실제 재생 가능한 공개 강의에만 (DESIGN.md §6.2)
-	$free   = '1' === (string) get_post_meta( $lesson->ID, 'sv_lesson_free', true ) && $video;
-	$access = sv_lesson_access( $lesson->ID, $course_id );
+	$access   = sv_lesson_access( $lesson->ID, $course_id );
+	$free     = '1' === (string) get_post_meta( $lesson->ID, 'sv_lesson_free', true )
+		&& get_post_meta( $lesson->ID, 'sv_video_url', true );   // 실제 영상 있는 공개 강의만
+	$watched  = array_key_exists( $lesson->ID, $done );
 
 	$meta = '<span class="sv-lesson__meta">'
 		. ( $duration ? '<span class="sv-num">' . esc_html( $duration ) . '</span>' : '' )
+		. ( $watched ? '<span class="sv-badge">✓ 완료</span>' : '' )
 		. ( $free ? '<span class="sv-badge sv-badge--free">무료 맛보기</span>' : '' )
 		. ( $access ? '' : '<span class="sv-badge">🔒 잠김</span><span class="sv-lesson__hint">구매 후 이용 가능</span>' )
 		. '</span>';
 
-	if ( $video ) {
-		$open = '<button type="button" class="sv-lesson sv-lesson--play" data-video="' . esc_url( $video ) . '" data-title="' . esc_attr( $lesson->post_title ) . '">';
+	if ( $free ) {
+		// 무료 맛보기: URL 직접 노출 OK (공개 영상)
+		$video = get_post_meta( $lesson->ID, 'sv_video_url', true );
+		$open  = '<button type="button" class="sv-lesson sv-lesson--play' . ( $watched ? ' sv-lesson--done' : '' ) . '" data-video="' . esc_url( $video ) . '" data-title="' . esc_attr( $lesson->post_title ) . '" data-lesson-id="' . $lesson->ID . '">';
+		$end   = '</button>';
+	} elseif ( $access ) {
+		// 유료 강의: 영상 URL은 DOM에 두지 않고 서버 게이트(권한+일일 한도)로 발급
+		$open = '<button type="button" class="sv-lesson sv-lesson--play sv-lesson--gated' . ( $watched ? ' sv-lesson--done' : '' ) . '" data-lesson-id="' . $lesson->ID . '" data-title="' . esc_attr( $lesson->post_title ) . '">';
 		$end  = '</button>';
-	} elseif ( ! $access ) {
+	} else {
 		// 잠긴 강의 클릭 → 필요한 구매 조건 안내(비로그인: 로그인, 로그인: 구매 영역으로)
 		$href = is_user_logged_in()
 			? get_permalink( $course_id ) . '#tutor-course-sidebar'
 			: wp_login_url( get_permalink( $course_id ) );
 		$open = '<a class="sv-lesson sv-lesson--locked" href="' . esc_url( $href ) . '">';
 		$end  = '</a>';
-	} else {
-		$open = '<div class="sv-lesson">';
-		$end  = '</div>';
 	}
 
 	return '<li>' . $open
@@ -354,7 +469,19 @@ function sv_course_curriculum( int $course_id ): string {
 		return '';
 	}
 
-	$out = '<section class="sv-curriculum" aria-label="커리큘럼"><h2 class="sv-curriculum__title">커리큘럼</h2>';
+	// 로그인 회원: 진도율 표시 + 완료 표시를 위해 진행 상태 조회
+	$done = [];
+	if ( is_user_logged_in() ) {
+		$p    = sv_course_progress( get_current_user_id(), $course_id );
+		$done = $p['done'];
+	}
+	$out = '<section class="sv-curriculum" aria-label="커리큘럼">'
+		. '<h2 class="sv-curriculum__title">커리큘럼</h2>';
+	if ( is_user_logged_in() ) {
+		$out .= '<div class="sv-progress" role="progressbar" aria-label="강의 진도율" aria-valuenow="' . (int) $p['pct'] . '" aria-valuemin="0" aria-valuemax="100">'
+			. '<div class="sv-progress__bar" style="width:' . (int) $p['pct'] . '%"></div>'
+			. '<span class="sv-progress__pct sv-num">' . (int) $p['pct'] . '%</span></div>';
+	}
 	$n   = 0;
 	foreach ( $topics as $i => $topic ) {
 		$lessons = get_posts( [
@@ -367,7 +494,7 @@ function sv_course_curriculum( int $course_id ): string {
 		] );
 		$rows = '';
 		foreach ( $lessons as $lesson ) {
-			$rows .= sv_lesson_row( $lesson, $course_id, ++$n );
+			$rows .= sv_lesson_row( $lesson, $course_id, ++$n, $done );
 		}
 		$out .= '<details class="sv-acc"' . ( 0 === $i ? ' open' : '' ) . '>'
 			. '<summary class="sv-acc__head"><span>' . esc_html( $topic->post_title ) . '</span>'

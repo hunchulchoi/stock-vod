@@ -31,6 +31,8 @@ wp plugin activate stock-vod-core
 # TASK-0402: 동시 접속 세션 1개 강제 — 신규 로그인 시 기존 세션 만료(logout_oldest)
 wp loggedin settings set maximum 1
 wp loggedin settings set logic logout_oldest
+# TASK-0405: 일일 시청 한도 (하루 N강) — 데모 기본 3, 실제 정책 확정 필요
+wp option update sv_daily_limit 3
 
 echo "== WooCommerce 기본 세팅 (TASK-0203) =="
 wp option update woocommerce_currency KRW

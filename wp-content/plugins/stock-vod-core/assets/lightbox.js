@@ -1,23 +1,50 @@
 /**
- * 공용 라이트박스 (TASK-0303/0404, DESIGN.md §5)
- * - [data-video] 요소 클릭 → 페이지 이동 없이 iframe 영상 즉시 재생
- * - Esc·오버레이·닫기 버튼으로 닫고 재생 중지(iframe 제거)
- * - 포커스 트랩 유지, 닫은 뒤 원래 요소로 포커스 복귀
+ * 공용 라이트박스 + LMS 게이트 (TASK-0303/0404/0405, DESIGN.md §5)
+ * - [data-video] 직접 재생(공개 무료 영상) / [data-lesson-id]는 서버 게이트
+ *   POST /sv/v1/lesson-open 으로 권한·일일 한도 판정 후 URL 발급 — 유료 영상
+ *   URL은 DOM에 노출되지 않는다
+ * - Esc·오버레이·닫기 버튼으로 닫고 재생 중지, 포커스 트랩, 포커스 복귀
+ * - "수강 완료로 표시" → POST /sv/v1/progress → 행에 완료 표시 + 진도율 갱신
  * - 주의: 영상 iframe에 포커스가 들어가면 외부 도메인이라 Esc가 부모에 전달되지
  *   않음(브라우저 한계) — 닫기 버튼은 항상 보이게 유지한다.
  */
 document.addEventListener( 'DOMContentLoaded', () => {
 	const lb      = document.querySelector( '.sv-lightbox' );
 	const frame   = lb && lb.querySelector( 'iframe' );
+	const frameW  = lb && lb.querySelector( '.sv-lightbox__frame' );
 	const titleEl = lb && lb.querySelector( '.sv-lightbox__title' );
+	const notice  = lb && lb.querySelector( '.sv-lightbox__notice' );
+	const doneBtn = lb && lb.querySelector( '.sv-lightbox__done' );
 	const dialog  = lb && lb.querySelector( '.sv-lightbox__dialog' );
 	if ( ! lb || ! frame || ! dialog ) return;
 
+	const cfg = window.svSettings || {};
 	let lastFocus = null;
+	let curLesson = 0;
 
-	const open = ( trigger ) => {
+	const api = ( path, body ) => fetch( cfg.apiBase + path, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': cfg.nonce || '' },
+		body: JSON.stringify( body ),
+	} ).then( ( r ) => r.json() );
+
+	const open = ( trigger, video ) => {
 		lastFocus = trigger;
-		frame.src = trigger.dataset.video;
+		frame.src = video;
+		frameW.hidden = false;
+		notice.hidden = true;
+		titleEl.textContent = trigger.dataset.title || '';
+		lb.hidden = false;
+		document.body.style.overflow = 'hidden';
+		lb.querySelector( '.sv-lightbox__close' ).focus();
+	};
+
+	const openDenied = ( trigger, msg, resetAt ) => {
+		lastFocus = trigger;
+		frame.removeAttribute( 'src' );
+		frameW.hidden = true;
+		notice.textContent = msg + ( resetAt ? ` 다음 강의는 ${ new Date( resetAt ).toLocaleString( 'ko-KR' ) }에 열립니다.` : '' );
+		notice.hidden = false;
 		titleEl.textContent = trigger.dataset.title || '';
 		lb.hidden = false;
 		document.body.style.overflow = 'hidden';
@@ -28,13 +55,54 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		lb.hidden = true;
 		frame.removeAttribute( 'src' );   // 재생 중지
 		document.body.style.overflow = '';
+		curLesson = 0;
 		if ( lastFocus ) lastFocus.focus();
 	};
 
-	// 위임: 카드·커리큘럼 등 어떤 [data-video] 클릭이든 처리
-	document.addEventListener( 'click', ( e ) => {
-		const t = e.target.closest( '[data-video]' );
-		if ( t && t.dataset.video ) open( t );
+	document.addEventListener( 'click', async ( e ) => {
+		const t = e.target.closest( '[data-video], [data-lesson-id]' );
+		if ( ! t ) return;
+
+		if ( t.dataset.video ) {            // 무료 맛보기 등 공개 영상
+			curLesson = +t.dataset.lessonId || 0;
+			doneBtn.hidden = ! ( cfg.loggedIn && curLesson );
+			open( t, t.dataset.video );
+			return;
+		}
+		if ( t.dataset.lessonId ) {         // 유료 강의 — 서버 게이트
+			const res = await api( 'lesson-open', { lesson_id: +t.dataset.lessonId } );
+			if ( res && res.ok ) {
+				curLesson = res.lesson_id;
+				doneBtn.hidden = ! cfg.loggedIn;
+				open( t, res.video );
+				if ( res.title ) titleEl.textContent = res.title;
+			} else {
+				openDenied( t, ( res && res.message ) || '이용할 수 없습니다.', res && res.reset_at );
+			}
+		}
+	} );
+
+	// 수강 완료 표시 → 진도율·행 배지 갱신
+	doneBtn.addEventListener( 'click', async () => {
+		if ( ! curLesson ) return;
+		doneBtn.disabled = true;
+		const res = await api( 'progress', { lesson_id: curLesson } ).catch( () => null );
+		doneBtn.disabled = false;
+		if ( res && res.ok ) {
+			document.querySelectorAll( `[data-lesson-id="${ curLesson }"]` ).forEach( ( el ) => {
+				el.classList.add( 'sv-lesson--done' );
+				const meta = el.querySelector( '.sv-lesson__meta' );
+				if ( meta && ! meta.querySelector( '.sv-badge--done' ) ) {
+					meta.insertAdjacentHTML( 'afterbegin', '<span class="sv-badge sv-badge--done">✓ 완료</span>' );
+				}
+			} );
+			const bar = document.querySelector( '.sv-progress' );
+			if ( bar && res.pct !== undefined ) {
+				bar.setAttribute( 'aria-valuenow', res.pct );
+				bar.querySelector( '.sv-progress__bar' ).style.width = res.pct + '%';
+				bar.querySelector( '.sv-progress__pct' ).textContent = res.pct + '%';
+			}
+		}
 	} );
 
 	lb.addEventListener( 'click', ( e ) => {
@@ -45,7 +113,6 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		if ( lb.hidden ) return;
 		if ( e.key === 'Escape' ) { close(); return; }
 		if ( e.key !== 'Tab' ) return;
-		// 포커스 트랩
 		const focusables = dialog.querySelectorAll( 'button, iframe, [tabindex]:not([tabindex="-1"])' );
 		if ( ! focusables.length ) return;
 		const first = focusables[ 0 ];

@@ -55,6 +55,49 @@ wp eval "tutor_utils()->do_enroll(sv_find_demo_course(), 0, $DEMO_UID);" >/dev/n
 wp eval "wp_set_current_user($DEMO_UID); echo sv_lesson_access( sv_find_demo_lesson(true), sv_find_demo_course() ) ? 'enrolled-ok' : 'BAD';" 2>/dev/null | grep -q enrolled-ok \
   && ok "수강 등록 회원 허용" || bad "수강 회원 허용 실패"
 
+echo "== TASK-0405 진도율·일일 한도 =="
+CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE_URL/wp-json/sv/v1/lesson-open" -H 'Content-Type: application/json' -d '{"lesson_id":1}')
+{ [ "$CODE" = "401" ] || [ "$CODE" = "403" ]; } && ok "비로그인 게이트 거부($CODE)" || bad "게이트 상태 $CODE"
+# 수강 회원: 한도 3강 — 4번째 서로 다른 유료 강의 오픈은 거절
+wp eval 'tutor_utils()->do_enroll(sv_find_demo_course(), 0, (int)get_user_by("login","demostudent")->ID);' >/dev/null 2>&1
+LIMIT_RES=$(wp eval '
+$uid = (int) get_user_by("login","demostudent")->ID;
+wp_set_current_user( $uid );    // is_user_logged_in() 판정용
+delete_user_meta( $uid, sv_watch_key( $uid ) );
+$ids = [];
+foreach ( get_posts( ["post_type"=>"topics","post_parent"=>sv_find_demo_course(),"fields"=>"ids","numberposts"=>-1] ) as $t )
+  foreach ( get_posts( ["post_type"=>"lesson","post_parent"=>$t,"fields"=>"ids","numberposts"=>-1] ) as $l )
+    if ( "1" !== (string) get_post_meta( $l, "sv_lesson_free", true ) ) $ids[] = $l;
+$out = [];
+foreach ( array_slice( $ids, 0, 4 ) as $id ) {
+  $r = sv_lesson_open( $uid, $id );
+  $out[] = $r["ok"] ? "ok" : ( "deny" . ( ! empty( $r["limit"] ) ? "-limit" : "" ) );
+}
+echo implode( ",", $out );' 2>/dev/null)
+[ "$LIMIT_RES" = "ok,ok,ok,deny-limit" ] \
+  && ok "일일 한도 3강 → 4번째 거절" || bad "한도 판정: $LIMIT_RES"
+# 같은 강의 재오픈은 한도에 재집계되지 않음
+wp eval '
+$uid = (int) get_user_by("login","demostudent")->ID;
+wp_set_current_user( $uid );
+$ids = [];
+foreach ( get_posts( ["post_type"=>"topics","post_parent"=>sv_find_demo_course(),"fields"=>"ids"] ) as $t )
+  foreach ( get_posts( ["post_type"=>"lesson","post_parent"=>$t,"fields"=>"ids"] ) as $l )
+    if ( "1" !== (string) get_post_meta( $l, "sv_lesson_free", true ) ) { echo sv_lesson_open( $uid, $l )["ok"] ? "reopen-ok" : "BAD"; exit; }' 2>/dev/null | grep -q reopen-ok \
+  && ok "기시청 강의 재오픈 허용(한도 제외)" || bad "재오픈 거절"
+# 진도 표시 → 진도율 상승
+wp eval '
+$uid = (int) get_user_by("login","demostudent")->ID;
+wp_set_current_user( $uid );
+$lid = sv_find_demo_lesson( false );
+$req = new WP_REST_Request( "POST", "/sv/v1/progress" );
+$req->set_param( "lesson_id", $lid );
+$res = rest_do_request( $req )->get_data();
+echo ( $res["ok"] ?? false ) && $res["pct"] > 0 ? "pct-ok" : "BAD";' 2>/dev/null | grep -q pct-ok \
+  && ok "수강 완료 → 진도율 반영" || bad "진도율 미반영"
+wp eval 'echo get_option("sv_daily_limit");' 2>/dev/null | grep -q '[0-9]' \
+  && ok "일일 한도 옵션 존재 (sv_daily_limit)" || bad "sv_daily_limit 없음"
+
 echo "== 페이지 레벨 라이트박스 =="
 grep -q 'sv-lightbox' <<< "$HTML" && ok "라이트박스 존재" || bad "라이트박스 없음"
 CSS=$(curl -s "$BASE_URL/wp-content/themes/stock-vod/assets/global.css" || true)
