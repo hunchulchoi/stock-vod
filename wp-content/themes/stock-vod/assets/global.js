@@ -137,6 +137,7 @@ document.addEventListener( 'DOMContentLoaded', () => {
 			normalizeCopies( setHtml );
 		}
 		setInterval( refresh, 60000 );
+		if ( ticker.dataset.refresh === '1' ) refresh();
 	} );
 
 	// 외부 위젯(.sv-widget) 공통 실패 감지
@@ -230,7 +231,7 @@ document.addEventListener( 'DOMContentLoaded', () => {
 document.addEventListener( 'DOMContentLoaded', () => {
 	const news = document.querySelector( '.sv-news' );
 	if ( ! news ) return;
-	setInterval( async () => {
+	const refresh = async () => {
 		if ( news.contains( document.activeElement ) || document.hidden ) return;
 		try {
 			const response = await fetch( window.svSettings.apiBase + 'news' );
@@ -239,5 +240,7 @@ document.addEventListener( 'DOMContentLoaded', () => {
 			if ( news.contains( document.activeElement ) || document.hidden ) return;
 			if ( typeof data.html === 'string' ) news.innerHTML = data.html;
 		} catch ( error ) { /* Keep dated headlines available until the next refresh. */ }
-	}, 300000 );
+	};
+	setInterval( refresh, 300000 );
+	if ( news.dataset?.refresh === '1' ) refresh();
 } );

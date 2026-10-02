@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Stock VOD Core
  * Description: 주식 교육 VOD·전자책 플랫폼 커스텀 기능 — WooCommerce 디지털 상품 결제 필드 정리 (TASK-0203)
- * Version: 0.2.10
+ * Version: 0.2.11
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -10,6 +10,9 @@ defined( 'ABSPATH' ) || exit;
 require_once __DIR__ . '/includes/ux-setup.php';
 require_once __DIR__ . '/includes/search.php';
 require_once __DIR__ . '/includes/public-vimeo.php';
+require_once __DIR__ . '/includes/backlog-setup.php';
+require_once __DIR__ . '/includes/player-recovery.php';
+require_once __DIR__ . '/includes/account-security.php';
 
 /**
  * 디지털 상품 전용 스토어: 배송지·주소 입력 필드 제거 (DESIGN.md §6.5).
@@ -176,6 +179,7 @@ function sv_fetch_quotes(): array {
 	delete_transient( 'sv_ticker_lock' );
 	// 성공 60초 / 전체 실패 20초 캐시
 	set_transient( 'sv_ticker_quotes', $quotes, $quotes ? 60 : 20 );
+	if ( $quotes ) { set_transient( 'sv_ticker_quotes_last', $quotes, HOUR_IN_SECONDS ); }
 	return $quotes;
 }
 
@@ -211,9 +215,12 @@ function sv_render_tick_item( array $q ): string {
 }
 
 function sv_render_ticker(): string {
-	$items  = implode( '', array_map( 'sv_render_tick_item', sv_fetch_quotes() ) );
+	// Page HTML never waits on six external endpoints. REST refreshes after render.
+	$quotes = get_transient( 'sv_ticker_quotes' );
+	if ( ! $quotes ) { $quotes = get_transient( 'sv_ticker_quotes_last' ) ?: []; }
+	$items  = implode( '', array_map( 'sv_render_tick_item', $quotes ) );
 	$failed = '' === $items ? ' sv-ticker--failed' : '';
-	return '<div class="sv-ticker' . $failed . '" role="region" aria-label="증시 전광판 (지연 시세)">'
+	return '<div class="sv-ticker' . $failed . '" data-refresh="' . ( false === get_transient( 'sv_ticker_quotes' ) ? '1' : '0' ) . '" role="region" aria-label="증시 전광판 (지연 시세)">'
 		. '<div class="sv-ticker__fallback" role="status">증시 정보를 불러오지 못했습니다. '
 		. '<button type="button" class="sv-ticker__retry" onclick="location.reload()">다시 시도</button></div>'
 		. '<div class="sv-ticker__track">' . $items . $items . '</div>'   // 무한 롤링용 2회 반복
@@ -258,10 +265,10 @@ function sv_parse_news( string $xml ): array {
 	return array_slice( $items, 0, 8 );
 }
 
-function sv_render_news(): string {
+function sv_render_news( bool $refresh = false ): string {
 	$items = get_transient( 'sv_korean_news' );
 	$stale = false;
-	if ( false === $items ) {
+	if ( false === $items && $refresh ) {
 		$response = wp_remote_get( 'https://www.mk.co.kr/rss/50200011/', [ 'timeout' => 5, 'limit_response_size' => 1048576 ] );
 		$items = ! is_wp_error( $response ) && 200 === wp_remote_retrieve_response_code( $response ) ? sv_parse_news( wp_remote_retrieve_body( $response ) ) : [];
 		set_transient( 'sv_korean_news', $items, $items ? 300 : 30 );
@@ -280,7 +287,7 @@ function sv_render_news(): string {
 	return $out . '</ol><a class="sv-news__more" href="https://www.mk.co.kr/news/stock/" target="_blank" rel="noopener noreferrer">매일경제에서 더 보기 <span aria-hidden="true">↗</span></a>';
 }
 add_action( 'rest_api_init', function () {
-	register_rest_route( 'sv/v1', '/news', [ 'methods' => 'GET', 'permission_callback' => '__return_true', 'callback' => function () { return [ 'html' => sv_render_news() ]; } ] );
+	register_rest_route( 'sv/v1', '/news', [ 'methods' => 'GET', 'permission_callback' => '__return_true', 'callback' => function () { return [ 'html' => sv_render_news( true ) ]; } ] );
 } );
 
 function sv_render_market_section(): string {
@@ -301,7 +308,7 @@ function sv_render_market_section(): string {
 		'wickDownColor'     => '#3182F6',
 	], '차트를 불러오지 못했습니다.' );
 
-	$news = '<div class="sv-news" aria-label="한글 금융 소식">' . sv_render_news() . '</div>';
+	$news = '<div class="sv-news" data-refresh="' . ( false === get_transient( 'sv_korean_news' ) ? '1' : '0' ) . '" aria-label="한글 금융 소식">' . sv_render_news() . '</div>';
 
 	return '<section class="sv-market" id="sv-market" aria-label="시장 차트와 금융 속보">'
 		. '<div class="sv-market__chart"><div class="sv-market__heading"><h2>오늘의 시장</h2><span>기본: S&amp;P 500 · 지수 CFD</span></div>' . $chart . '</div>'
@@ -321,7 +328,7 @@ add_action( 'wp_enqueue_scripts', function () {
 		'sv-lightbox',
 		plugins_url( 'assets/lightbox.js', __FILE__ ),
 		[],
-		'0.2.10',
+		'0.2.11',
 		true
 	);
 } );
