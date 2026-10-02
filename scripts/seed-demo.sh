@@ -144,5 +144,7 @@ wp post update "$HOME_ID" --post_content='[sv_hero]
 
 [sv_market_section]
 
-[sv_free_courses]'
+[sv_free_courses]
+
+[sv_benefits]'
 echo "홈 페이지 본문 갱신 (id=$HOME_ID)"

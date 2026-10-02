@@ -50,12 +50,12 @@ python3 -c "import json,sys; d=json.loads(sys.stdin.read()); items=d.get('items'
 echo "== TASK-0302 금융 2단 섹션 (차트 60% + 속보 40%) =="
 grep -q 'sv-market' <<< "$HTML" && ok "sv-market 섹션" || bad "sv-market 없음"
 grep -q 'embed-widget-advanced-chart' <<< "$HTML" && ok "고급 차트 임베드" || bad "차트 임베드 없음"
-grep -q 'embed-widget-timeline' <<< "$HTML" && ok "Top Stories 타임라인 임베드" || bad "속보 임베드 없음"
-grep -qF 'KRX:KOSPI' <<< "$HTML" && ok "차트 기본 심볼 KOSPI" || bad "차트 심볼 없음"
+grep -q 'sv-news' <<< "$HTML" && ok "한글 RSS 금융 소식" || bad "한글 RSS 소식 없음"
+grep -qF 'FOREXCOM:SPXUSD' <<< "$HTML" && ok "차트 기본 심볼 S&P 500 CFD" || bad "차트 심볼 없음"
 grep -q '"theme": "dark"\|"theme":"dark"' <<< "$HTML" && ok "차트 다크 테마" || bad "차트 다크 테마 없음"
 grep -q '"style": "1"\|"style":"1"' <<< "$HTML" && ok "캔들 차트 스타일" || bad "캔들 스타일 없음"
-grep -o 'sv-widget__fallback' <<< "$HTML" | uniq -c | grep -qE '^\s*2' \
-  && ok "차트·속보 각각 실패 폴백" || bad "위젯 폴백 2개 아님"
+grep -q 'sv-widget__fallback' <<< "$HTML" && grep -q 'sv-news' <<< "$HTML" \
+  && ok "차트 폴백 + 한글 뉴스 영역" || bad "금융 영역 없음"
 grep -qE 'grid-template-columns:\s*6fr 4fr' <<< "$CSS" \
   && ok "PC 60/40 그리드" || bad "60/40 그리드 없음"
 grep -qE '\.sv-market \{ grid-template-columns: 1fr' <<< "$CSS" \

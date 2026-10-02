@@ -64,6 +64,7 @@ wp option update page_on_front "$HOME_ID"
 
 echo "== 데모 콘텐츠 시드 =="
 ./scripts/seed-demo.sh
+./scripts/configure-ux.sh
 
 echo
 echo "== 검증 =="

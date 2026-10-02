@@ -4,9 +4,43 @@
  * - 증시 전광판: REST 갱신·항목 재구성·변동 플래시·일시정지·마퀴 폭 정규화
  */
 document.addEventListener( 'DOMContentLoaded', () => {
-	if ( document.querySelector( '.sv-bottom-bar' ) ) {
-		document.body.classList.add( 'sv-has-bottom-bar' );
+	// Tutor's default login fields only have placeholders. Keep names visible while typing.
+	document.querySelectorAll( '#tutor-login-form input[name="log"], #tutor-login-form input[name="pwd"]' ).forEach( ( input ) => {
+		const password = input.name === 'pwd';
+		input.id = input.id || ( password ? 'sv-tutor-password' : 'sv-tutor-username' );
+		input.autocomplete = password ? 'current-password' : 'username';
+		if ( input.form.querySelector( `label[for="${ input.id }"]` ) ) return;
+		const label = document.createElement( 'label' );
+		label.className = 'sv-label';
+		label.htmlFor = input.id;
+		label.textContent = password ? '비밀번호' : '아이디 또는 이메일';
+		( input.closest( '.tutor-input-field' ) || input ).before( label );
+	} );
+
+	const syncBottomBar = () => {
+		const bars = [ ...document.querySelectorAll( '.sv-bottom-bar' ) ];
+		const purchaseBar = bars.some( ( bar ) => bar.getClientRects().length && getComputedStyle( bar ).display !== 'none' );
+		document.body.classList.toggle( 'sv-has-purchase-bar', purchaseBar );
+		document.body.classList.toggle( 'sv-has-bottom-bar', purchaseBar );
+		document.body.classList.toggle( 'sv-has-mobile-nav', !! document.querySelector( '.sv-mobile-nav' ) );
+	};
+	syncBottomBar();
+	window.addEventListener( 'resize', syncBottomBar );
+	new MutationObserver( syncBottomBar ).observe( document.body, { childList: true, subtree: true } );
+
+	const menu = document.querySelector( '.sv-header__mobile-menu' );
+	if ( menu ) {
+		document.addEventListener( 'keydown', ( event ) => {
+			if ( event.key === 'Escape' && menu.open ) {
+				menu.open = false;
+				menu.querySelector( 'summary' ).focus();
+			}
+		} );
+		document.addEventListener( 'click', ( event ) => {
+			if ( menu.open && ! menu.contains( event.target ) ) menu.open = false;
+		} );
 	}
+
 
 	document.querySelectorAll( '.sv-ticker' ).forEach( ( ticker ) => {
 		const track = ticker.querySelector( '.sv-ticker__track' );
@@ -17,6 +51,7 @@ document.addEventListener( 'DOMContentLoaded', () => {
 			pauseBtn.addEventListener( 'click', () => {
 				const paused = ticker.classList.toggle( 'sv-ticker--paused' );
 				pauseBtn.setAttribute( 'aria-pressed', String( paused ) );
+				pauseBtn.setAttribute( 'aria-label', paused ? '전광판 재생' : '전광판 일시정지' );
 				pauseBtn.textContent = paused ? '▶' : '⏸';
 			} );
 		}
@@ -89,4 +124,20 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		setTimeout( sync, 8000 );
 		new MutationObserver( sync ).observe( w, { childList: true, subtree: true } );
 	} );
+} );
+
+// RSS headlines retain the publisher's title/date; refresh without disturbing focus.
+document.addEventListener( 'DOMContentLoaded', () => {
+	const news = document.querySelector( '.sv-news' );
+	if ( ! news ) return;
+	setInterval( async () => {
+		if ( news.contains( document.activeElement ) || document.hidden ) return;
+		try {
+			const response = await fetch( window.svSettings.apiBase + 'news' );
+			if ( ! response.ok ) return;
+			const data = await response.json();
+			if ( news.contains( document.activeElement ) || document.hidden ) return;
+			if ( typeof data.html === 'string' ) news.innerHTML = data.html;
+		} catch ( error ) { /* Keep dated headlines available until the next refresh. */ }
+	}, 300000 );
 } );

@@ -234,14 +234,59 @@ function sv_tv_widget( string $script, array $config, string $fail_label ): stri
 		. '</script></div></div>';
 }
 
+/** Publisher RSS: titles, original links, and dates only; never import article bodies. */
+function sv_parse_news( string $xml ): array {
+	if ( strlen( $xml ) > 1048576 || preg_match( '/<!DOCTYPE|<!ENTITY/i', $xml ) ) { return []; }
+	$previous = libxml_use_internal_errors( true );
+	$feed = simplexml_load_string( $xml, 'SimpleXMLElement', LIBXML_NONET );
+	libxml_clear_errors(); libxml_use_internal_errors( $previous );
+	if ( false === $feed ) { return []; }
+	$items = [];
+	foreach ( $feed->channel->item ?? [] as $item ) {
+		$url = (string) $item->link;
+		$host = wp_parse_url( $url, PHP_URL_HOST );
+		$timestamp = strtotime( (string) $item->pubDate );
+		$title = trim( wp_strip_all_tags( (string) $item->title ) );
+		if ( 'https' !== wp_parse_url( $url, PHP_URL_SCHEME ) || ! in_array( $host, [ 'www.mk.co.kr', 'mk.co.kr' ], true ) || ! $timestamp || $timestamp > time() + 300 || '' === $title ) { continue; }
+		$items[] = [ 'title' => wp_html_excerpt( $title, 140, '…' ), 'url' => $url, 'timestamp' => $timestamp ];
+	}
+	usort( $items, function ( $a, $b ) { return $b['timestamp'] <=> $a['timestamp']; } );
+	return array_slice( $items, 0, 8 );
+}
+
+function sv_render_news(): string {
+	$items = get_transient( 'sv_korean_news' );
+	$stale = false;
+	if ( false === $items ) {
+		$response = wp_remote_get( 'https://www.mk.co.kr/rss/50200011/', [ 'timeout' => 5, 'limit_response_size' => 1048576 ] );
+		$items = ! is_wp_error( $response ) && 200 === wp_remote_retrieve_response_code( $response ) ? sv_parse_news( wp_remote_retrieve_body( $response ) ) : [];
+		set_transient( 'sv_korean_news', $items, $items ? 300 : 30 );
+		if ( $items ) { set_transient( 'sv_korean_news_last', $items, DAY_IN_SECONDS ); }
+	}
+	if ( ! $items ) { $items = get_transient( 'sv_korean_news_last' ) ?: []; $stale = (bool) $items; }
+	$out = '<div class="sv-news__source"><span>매일경제 · 증권</span><span>발행 시각 기준</span></div>';
+	if ( ! $items ) {
+		return $out . '<div class="sv-widget__fallback sv-news__empty" role="status">금융 소식을 불러오지 못했어요. 잠시 후 다시 시도해 주세요. <button type="button" class="sv-ticker__retry" onclick="location.reload()">다시 시도</button></div>';
+	}
+	if ( $stale ) { $out .= '<p class="sv-news__notice" role="status">뉴스 갱신이 지연되고 있어요. 마지막으로 가져온 기사입니다.</p>'; }
+	$out .= '<ol class="sv-news__list">';
+	foreach ( $items as $item ) {
+		$out .= '<li><a href="' . esc_url( $item['url'] ) . '" target="_blank" rel="noopener noreferrer"><span class="sv-news__title">' . esc_html( $item['title'] ) . '</span><time datetime="' . esc_attr( gmdate( 'c', $item['timestamp'] ) ) . '">' . esc_html( wp_date( 'm월 d일 H:i', $item['timestamp'] ) ) . '</time><span class="screen-reader-text">새 창에서 기사 보기</span></a></li>';
+	}
+	return $out . '</ol><a class="sv-news__more" href="https://www.mk.co.kr/news/stock/" target="_blank" rel="noopener noreferrer">매일경제에서 더 보기 <span aria-hidden="true">↗</span></a>';
+}
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'sv/v1', '/news', [ 'methods' => 'GET', 'permission_callback' => '__return_true', 'callback' => function () { return [ 'html' => sv_render_news() ]; } ] );
+} );
+
 function sv_render_market_section(): string {
 	$chart = sv_tv_widget( 'embed-widget-advanced-chart.js', [
-		'symbol'            => 'KRX:KOSPI',
+		'symbol'            => 'FOREXCOM:SPXUSD',
 		'interval'          => 'D',
 		'theme'             => 'dark',
 		'style'             => '1',          // 캔들 차트
 		'locale'            => 'kr',
-		'hide_side_toolbar' => false,
+		'hide_side_toolbar' => true,
 		'allow_symbol_change' => true,
 		// 한국식 양/음봉 색상 (미지원 시 위젯 기본값 적용)
 		'upColor'           => '#F04452',
@@ -252,18 +297,11 @@ function sv_render_market_section(): string {
 		'wickDownColor'     => '#3182F6',
 	], '차트를 불러오지 못했습니다.' );
 
-	$news = sv_tv_widget( 'embed-widget-timeline.js', [
-		'feedMode'      => 'market',
-		'market'        => 'stock',
-		'isTransparent' => true,
-		'displayMode'   => 'regular',
-		'colorTheme'    => 'dark',
-		'locale'        => 'kr',
-	], '금융 속보를 불러오지 못했습니다.' );
+	$news = '<div class="sv-news" aria-label="한글 금융 소식">' . sv_render_news() . '</div>';
 
-	return '<section class="sv-market" aria-label="시장 차트와 금융 속보">'
-		. '<div class="sv-market__chart">' . $chart . '</div>'
-		. '<div class="sv-market__news">' . $news . '</div>'
+	return '<section class="sv-market" id="sv-market" aria-label="시장 차트와 금융 속보">'
+		. '<div class="sv-market__chart"><div class="sv-market__heading"><h2>오늘의 시장</h2><span>기본: S&amp;P 500 · 지수 CFD</span></div>' . $chart . '</div>'
+		. '<div class="sv-market__news"><div class="sv-market__heading"><h2>금융 소식</h2><span>시장의 흐름을 한눈에</span></div>' . $news . '</div>'
 		. '</section>';
 }
 
@@ -288,7 +326,7 @@ function sv_free_course_card( WP_Post $post ): string {
 	$video    = get_post_meta( $post->ID, 'sv_video_url', true );
 	$level    = get_post_meta( $post->ID, 'sv_level', true ) ?: '초급';
 	$duration = get_post_meta( $post->ID, 'sv_duration', true );
-	$thumb    = get_the_post_thumbnail_url( $post->ID, 'medium' );
+	$thumb    = ( function_exists( 'sv_demo_course_visual' ) ? sv_demo_course_visual( $post->ID ) : '' ) ?: get_the_post_thumbnail_url( $post->ID, 'medium' );
 	$thumb_html = $thumb
 		? '<img class="sv-card__thumb" src="' . esc_url( $thumb ) . '" alt="" loading="lazy">'
 		: '<div class="sv-card__thumb sv-card__thumb--empty" aria-hidden="true"></div>';
@@ -296,11 +334,11 @@ function sv_free_course_card( WP_Post $post ): string {
 	return '<button type="button" class="sv-card sv-card--course"'
 		. ' data-video="' . esc_url( $video ) . '"'
 		. ' data-title="' . esc_attr( $post->post_title ) . '">'
-		. $thumb_html
+		. '<span class="sv-card__media">' . $thumb_html . '<span class="sv-card__play" aria-hidden="true">▶</span></span>'
 		. '<span class="sv-card__badges"><span class="sv-badge sv-badge--free">무료</span>'
 		. '<span class="sv-badge">' . esc_html( $level ) . '</span></span>'
 		. '<span class="sv-card__title">' . esc_html( $post->post_title ) . '</span>'
-		. ( $duration ? '<span class="sv-card__meta sv-num">' . esc_html( $duration ) . '</span>' : '' )
+		. '<span class="sv-card__footer">' . ( $duration ? '<span class="sv-card__meta sv-num">' . esc_html( $duration ) . '</span>' : '' ) . '<span class="sv-card__action">강의 보기 <span aria-hidden="true">→</span></span></span>'
 		. '</button>';
 }
 
@@ -322,12 +360,14 @@ function sv_render_free_courses(): string {
 		}
 	}
 	wp_reset_postdata();
+	$heading = '<div class="sv-section-head"><div><p class="sv-section-head__eyebrow">부담 없이 한 걸음</p><h2 class="sv-section-head__title">무료로 시작하는 투자 공부</h2><p class="sv-section-head__desc">궁금했던 투자 이야기를 짧은 강의로 만나보세요.</p></div>'
+		. '<a class="sv-section-head__link" href="' . esc_url( get_post_type_archive_link( 'courses' ) ?: home_url( '/courses/' ) ) . '">전체 강의 <span aria-hidden="true">→</span></a></div>';
 	if ( '' === $cards ) {
-		return '<section class="sv-courses"><p class="sv-card__meta">공개된 무료 특강이 없습니다.</p></section>';
+		return '<section class="sv-courses" id="sv-courses" aria-label="무료 특강">' . $heading . '<p class="sv-card__meta">무료 특강을 준비하고 있어요. 곧 이곳에서 만나보실 수 있습니다.</p></section>';
 	}
 
 	return '<section class="sv-courses" id="sv-courses" aria-label="무료 특강">'
-		. '<div class="sv-card-grid sv-card-grid--carousel">' . $cards . '</div>'
+		. $heading . '<div class="sv-card-grid sv-card-grid--carousel">' . $cards . '</div>'
 		. '</section>';
 }
 
@@ -364,20 +404,38 @@ function sv_pdf_cta(): string {
 		// 로그인 회원이지만 자료 미등록 — 가입 화면으로 보내지 않고 상태를 안내
 		return '<p class="sv-hero__note">무료 PDF 자료를 준비 중입니다. 등록되면 이곳에서 바로 다운로드할 수 있습니다.</p>';
 	}
-	return '<a class="sv-btn sv-btn--primary" href="' . esc_url( home_url( '/my-account/' ) ) . '">가입하고 무료 PDF 받기</a>'
+	return '<a class="sv-btn sv-btn--primary" href="' . esc_url( add_query_arg( 'sv_return', 'pdf', function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'myaccount' ) : home_url( '/my-account/' ) ) ) . '">가입하고 무료 PDF 받기</a>'
 		. '<p class="sv-hero__note">가입 후 이 페이지에서 바로 다운로드할 수 있습니다.</p>';
+}
+
+/** Static learning preview, never presented as an actual downloadable book cover. */
+function sv_guide_preview(): string {
+	return '<div class="sv-guide-preview" aria-hidden="true">'
+		. '<span class="sv-guide-preview__label">투자 공부 노트</span><strong class="sv-guide-preview__title">좋은 투자는<br>나만의 기준부터</strong>'
+		. '<div class="sv-guide-preview__row"><span>01</span> 차트의 흐름 읽기</div>'
+		. '<div class="sv-guide-preview__row"><span>02</span> 매매 기준 세우기</div>'
+		. '<div class="sv-guide-preview__row"><span>03</span> 리스크 점검하기</div></div>';
 }
 
 function sv_render_hero(): string {
 	return '<section class="sv-hero">'
-		. '<p class="sv-hero__eyebrow">유튜브 무료 특강 시리즈</p>'
-		. '<h1 class="sv-hero__title">유튜브에서 본 전략,<br>지금 무료로 이어서 배우세요</h1>'
-		. '<p class="sv-hero__desc">차트 읽기부터 실전 매매까지 — 입문자용 무료 강의와 핵심 정리 PDF를 제공합니다.</p>'
-		. '<div class="sv-hero__actions">'
-		. sv_pdf_cta()
-		. '<a class="sv-btn sv-btn--secondary" href="#sv-courses">무료 강의 보기</a>'
-		. '</div></section>';
+		. '<div class="sv-hero__copy"><p class="sv-hero__eyebrow">오늘부터, 차근차근 투자 공부</p>'
+		. '<h1 class="sv-hero__title">시장을 읽는 눈,<br>스스로 만드는 투자 기준</h1>'
+		. '<p class="sv-hero__desc">유튜브에서 시작한 공부를 이어가세요.<br>차트 기초부터 실전 매매까지, 하나씩 함께 배워요.</p>'
+		. '<div class="sv-hero__actions">' . sv_pdf_cta()
+		. '<a class="sv-btn sv-btn--secondary" href="#sv-courses">무료 강의 보기</a></div>'
+		. '<div class="sv-hero__steps" aria-label="학습 순서"><span class="sv-hero__step">01 무료 강의</span><span class="sv-hero__step">02 핵심 정리</span><span class="sv-hero__step">03 실전 학습</span></div></div>'
+		. '<div class="sv-hero__visual">' . sv_guide_preview() . '<p class="sv-hero__visual-note">처음이어도 괜찮아요. 기초부터 시작하세요.</p></div></section>';
 }
+
+function sv_render_benefits(): string {
+	return '<section class="sv-benefits" id="sv-benefits" aria-labelledby="sv-benefits-title"><div class="sv-benefits__copy">'
+		. '<p class="sv-section-head__eyebrow">공부한 내용을 다시 꺼내볼 수 있도록</p><h2 class="sv-section-head__title" id="sv-benefits-title">배운 내용을 내 것으로</h2>'
+		. '<p class="sv-section-head__desc">회원에게 제공하는 무료 PDF 자료를 받아보세요.<br>로그인하면 이 페이지에서 다운로드할 수 있어요.</p>'
+		. '<div class="sv-benefits__actions">' . sv_pdf_cta() . '</div></div>'
+		. '<div class="sv-benefits__visual" aria-hidden="true">' . sv_guide_preview() . '</div></section>';
+}
+add_shortcode( 'sv_benefits', 'sv_render_benefits' );
 
 add_shortcode( 'sv_hero', 'sv_render_hero' );
 
@@ -707,3 +765,11 @@ add_action( 'wp_body_open', function () {
 		echo sv_render_ticker(); // phpcs:ignore — esc_* 처리된 내부 생성 마크업
 	}
 } );
+
+// Fixed internal return destination; never trust a caller-supplied redirect URL.
+function sv_pdf_account_return( string $redirect ): string {
+	return isset( $_GET['sv_return'] ) && is_string( $_GET['sv_return'] ) && 'pdf' === $_GET['sv_return']
+		? home_url( '/' ) . '#sv-benefits' : $redirect;
+}
+add_filter( 'woocommerce_login_redirect', 'sv_pdf_account_return' );
+add_filter( 'woocommerce_registration_redirect', 'sv_pdf_account_return' );

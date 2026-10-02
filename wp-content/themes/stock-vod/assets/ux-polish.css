@@ -1,0 +1,84 @@
+/* Integration refinements verified against actual Astra, WooCommerce and Tutor markup. */
+.entry-content a.sv-btn,
+.entry-content .sv-section-head__link,
+.sv-header a, .sv-footer a, .sv-mobile-nav a { text-decoration: none; }
+.sv-hero__note { order: 2; }
+.sv-hero__steps { margin: 24px 0 0; }
+.sv-market__heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 16px; }
+.sv-market__heading h2 { margin: 0; font-size: 24px; line-height: 1.4; font-weight: 700; }
+.sv-market__heading > span { font-size: 14px; font-weight: 400; color: var(--sv-text-secondary); }
+.sv-news { height: 400px; min-width: 0; display: flex; flex-direction: column; background: var(--sv-surface); border: 1px solid var(--sv-border); border-radius: var(--sv-radius-card); overflow: hidden; }
+.sv-news__source { display: flex; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--sv-border); font-size: 12px; color: var(--sv-text-secondary); }
+.sv-news__source > span:first-child { color: var(--sv-text-primary); font-weight: 600; }
+.sv-news__list { list-style: none; margin: 0; padding: 0 20px; overflow-y: auto; flex: 1; }
+.sv-news__list li { margin: 0; border-bottom: 1px solid var(--sv-border); }
+.sv-news__list a { display: block; padding: 16px 0; text-decoration: none; color: var(--sv-text-primary); }
+.sv-news__list a:hover .sv-news__title { color: var(--sv-primary-hover); }
+.sv-news__title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 15px; font-weight: 500; line-height: 1.6; }
+.sv-news time { display: block; margin-top: 8px; font-size: 12px; color: var(--sv-text-secondary); font-variant-numeric: tabular-nums; }
+.sv-news__more { display: block; padding: 12px 20px; border-top: 1px solid var(--sv-border); font-size: 13px; color: var(--sv-text-secondary); text-decoration: none !important; }
+.sv-news__empty { position: static; display: flex; flex-direction: column; flex: 1; padding: 24px; text-align: center; }
+.sv-news__notice { margin: 0; padding: 12px 20px; font-size: 13px; color: var(--sv-text-secondary); background: var(--sv-surface-active); }
+body input.tutor-form-control, body .tutor-form-control { min-height: 48px !important; }
+body.woocommerce .ast-woocommerce-container { padding: 32px; }
+body.woocommerce ul.products { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin: 0; }
+body.woocommerce ul.products::before, body.woocommerce ul.products::after { display: none; }
+body.woocommerce ul.products li.product { width: auto !important; margin: 0 !important; float: none; background: var(--sv-surface); border: 1px solid var(--sv-border); border-radius: var(--sv-radius-card); padding: 24px; }
+body.woocommerce ul.products li.product .woocommerce-loop-product__title { color: var(--sv-text-primary); font-size: 18px; line-height: 1.5; font-weight: 600; }
+body.woocommerce ul.products li.product .price { color: var(--sv-text-primary); font-size: 18px; font-weight: 600; }
+body.woocommerce ul.products li.product a img { border-radius: var(--sv-radius-btn); aspect-ratio: 4 / 5; object-fit: contain; background: var(--sv-background); }
+body.woocommerce div.product .woocommerce-product-gallery img { background: var(--sv-surface); border-radius: var(--sv-radius-card); }
+body.woocommerce .woocommerce-breadcrumb, body.woocommerce .woocommerce-result-count, body.woocommerce .ast-woo-product-category { color: var(--sv-text-secondary); }
+@media (max-width: 1199px) {
+ body.woocommerce ul.products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+ body.woocommerce .ast-woocommerce-container { padding: 24px; }
+}
+@media (max-width: 767px) {
+ .sv-hero { gap: 24px; }
+ .sv-hero__visual, .sv-benefits__visual { display: none; }
+ .sv-market__heading h2 { font-size: 20px; }
+ .sv-news__source, .sv-news__more { padding-inline: 16px; }
+ .sv-news__list { padding-inline: 16px; }
+ body.woocommerce ul.products { grid-template-columns: 1fr; gap: 16px; }
+ body.woocommerce .ast-woocommerce-container, body.woocommerce ul.products li.product { padding: 16px; }
+ #ast-scroll-top { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+}
+.sv-news { padding: 0; }
+.sv-news__source { margin-bottom: 0; }
+.sv-news__list li + li { border-top: 0; }
+.entry-content .sv-news__list a { text-decoration: none; }
+.sv-news__more { margin-top: 0; }
+/* Tutor 4 uses its own semantic palette on the dashboard and learning area. */
+body {
+ --tutor-text-primary: var(--sv-text-primary);
+ --tutor-text-secondary: var(--sv-text-secondary);
+ --tutor-text-subdued: var(--sv-text-secondary);
+ --tutor-text-brand: var(--sv-primary-hover);
+ --tutor-text-brand-hover: var(--sv-text-primary);
+ --tutor-text-primary-inverse: var(--sv-text-primary);
+ --tutor-surface-base: var(--sv-background);
+ --tutor-surface-l1: var(--sv-surface);
+ --tutor-surface-l1-hover: var(--sv-surface-active);
+ --tutor-surface-l2: var(--sv-surface-active);
+ --tutor-surface-l2-hover: var(--sv-surface-active);
+ --tutor-surface-sidebar-l1: var(--sv-surface);
+ --tutor-border-idle: var(--sv-border);
+ --tutor-border-idle2: var(--sv-border);
+ --tutor-border-hover: var(--sv-primary-hover);
+ --tutor-tab-sidebar-l2-active: var(--sv-surface-active);
+ --tutor-tab-sidebar-l2-hover: var(--sv-surface-active);
+ --tutor-tab-sidebar-l4-active: var(--sv-surface-active);
+ --tutor-tab-sidebar-l4-hover: var(--sv-surface-active);
+}
+body .tutor-login-wrap .tutor-fs-4,
+body .tutor-login-wrap .tutor-fs-5,
+body .tutor-login-wrap .tutor-fs-6,
+body .tutor-login-wrap .tutor-form-check-label { color: var(--sv-text-primary); }
+body .tutor-login-wrap .tutor-fs-6 a { color: var(--sv-primary-hover); }
+@media (max-width: 767px) {
+ body .tutor-dashboard-nav-mobile { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+ body .tutor-dashboard { padding-bottom: 80px; }
+}
+body .tutor-login-wrap .tutor-label { color: var(--sv-text-secondary); }
+body .tutor-login-wrap .tutor-btn-link-gray { background: transparent; border-color: transparent; color: var(--sv-primary-hover); padding-inline: 0; font-weight: 500; }
+body .tutor-login-wrap .tutor-btn-link-gray:hover { background: transparent; color: var(--sv-text-primary); }

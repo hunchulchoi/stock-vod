@@ -26,15 +26,57 @@
 	/* 레이아웃 (§4) */
 	--sv-content-max: 1280px;
 	--sv-ticker-height: 44px;
+
+	/* Astra와 Tutor의 기본 팔레트도 동일한 토큰에서 파생한다. */
+	--ast-global-color-0: var(--sv-primary);
+	--ast-global-color-1: var(--sv-primary-hover);
+	--ast-global-color-2: var(--sv-text-primary);
+	--ast-global-color-3: var(--sv-text-secondary);
+	--ast-global-color-4: var(--sv-background);
+	--ast-global-color-5: var(--sv-surface);
+	--ast-global-color-6: var(--sv-surface-active);
+	--ast-global-color-7: var(--sv-border);
+	--ast-global-color-8: var(--sv-text-primary);
+	--ast-border-color: var(--sv-border);
+	--ast-form-field-background: var(--sv-surface);
+	--tutor-body-color: var(--sv-text-primary);
+	--tutor-body-bg: var(--sv-background);
+	--tutor-color-primary: var(--sv-primary);
+	--tutor-color-primary-hover: var(--sv-primary-hover);
+	--tutor-border-color: var(--sv-border);
 }
 
 /* --- 기본 레이아웃·타이포 --- */
+html { color-scheme: dark; scroll-padding-top: 24px; }
+*, *::before, *::after { box-sizing: border-box; }
 body {
+	margin: 0;
 	background-color: var(--sv-background);
 	color: var(--sv-text-primary);
-	font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+	font-family: Pretendard, "Pretendard Variable", -apple-system, BlinkMacSystemFont, sans-serif;
+	font-size: 16px;
+	line-height: 1.6;
 	word-break: keep-all;
 	overflow-wrap: anywhere;
+}
+button, input, select, textarea { font: inherit; }
+img, video { max-width: 100%; }
+svg { flex-shrink: 0; }
+h1, h2, h3, h4, h5, h6 { color: var(--sv-text-primary); }
+p { margin: 0 0 16px; }
+hr { border: 0; border-top: 1px solid var(--sv-border); }
+::selection { background: var(--sv-surface-active); color: var(--sv-text-primary); }
+
+/* 플랫폼이 포커스 outline을 재설정해도 키보드 위치를 명확하게 표시한다. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+	outline: 2px solid var(--sv-primary-hover) !important;
+	outline-offset: 3px !important;
 }
 
 /* 숫자(가격·지수·정산)는 고정폭 숫자 사용 */
@@ -45,7 +87,9 @@ body {
 /* 중앙 콘텐츠 최대 1280px + 좌우 여백 PC32/Tablet24/Mobile16 (DESIGN.md §4) */
 .ast-container,
 .site-content .ast-container {
+	width: 100%;
 	max-width: var(--sv-content-max);
+	margin-inline: auto;
 	padding-left: 32px;
 	padding-right: 32px;
 }
@@ -83,6 +127,7 @@ a:hover { color: var(--sv-primary); }
 	to { transform: translateX(-50%); }   /* 동일 세트 짝수 반복 전제 (JS가 폭 정규화) */
 }
 .sv-ticker:hover .sv-ticker__track,
+.sv-ticker:focus-within .sv-ticker__track,
 .sv-ticker--paused .sv-ticker__track {
 	animation-play-state: paused;         /* DESIGN.md §7 일시정지 */
 }
@@ -95,15 +140,11 @@ a:hover { color: var(--sv-primary); }
 .sv-tick__price { color: var(--sv-text-primary); font-weight: 600; }
 .sv-tick--rise .sv-tick__chg { color: var(--sv-rise); }    /* 상승 빨강 */
 .sv-tick--fall .sv-tick__chg { color: var(--sv-fall); }    /* 하락 파랑 */
-.sv-tick--flat .sv-tick__chg { color: var(--sv-text-muted); }
-.sv-tick--flash-up   { animation: sv-tick-flash 600ms ease; }
-.sv-tick--flash-down { animation: sv-tick-flash 600ms ease; }
-@keyframes sv-tick-flash {
-	0% { background: var(--sv-surface-active); }
-	100% { background: transparent; }
-}
+.sv-tick--flat .sv-tick__chg { color: var(--sv-text-secondary); }
 
 .sv-ticker__pause {
+	min-height: 44px;
+	padding: 0 12px;
 	position: absolute;
 	top: 0; right: 0; bottom: 0;
 	min-width: 44px;   /* 최소 터치 영역 44px (§3.3) */
@@ -127,6 +168,8 @@ a:hover { color: var(--sv-primary); }
 	color: var(--sv-text-secondary);
 }
 .sv-ticker__retry {
+	min-height: 44px;
+	padding: 8px;
 	color: var(--sv-primary-hover);
 	background: none;
 	border: none;
@@ -143,8 +186,24 @@ a:hover { color: var(--sv-primary); }
 	display: grid;
 	grid-template-columns: 6fr 4fr;   /* PC 차트 60% · 뉴스 40% (DESIGN.md §4) */
 	gap: 24px;
-	margin: 24px 0;
+	margin: 0 0 64px;
 }
+.sv-market__chart, .sv-market__news { min-width: 0; }
+.sv-market__heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+	min-height: 40px;
+	margin: 0 0 16px;
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 1.5;
+	color: var(--sv-text-primary);
+}
+.sv-market__heading h2 { margin: 0; font-size: 20px; line-height: 1.4; font-weight: 600; }
+.sv-market__heading span { color: var(--sv-text-secondary); font-size: 14px; font-weight: 400; }
 @media (max-width: 1199px) {          /* Tablet·Mobile: 수직 적층 */
 	.sv-market { grid-template-columns: 1fr; }
 }
@@ -179,6 +238,30 @@ a:hover { color: var(--sv-primary); }
 .sv-widget--failed .sv-widget__fallback { display: flex; }
 .sv-widget--failed .tradingview-widget-container { display: none; }
 
+/* 한글 뉴스는 외부 iframe과 별도 표면으로 표시한다. */
+.sv-news {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 400px;
+	height: 400px;
+	padding: 24px;
+	background: var(--sv-surface);
+	border: 1px solid var(--sv-border);
+	border-radius: var(--sv-radius-card);
+}
+.sv-news__source { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; color: var(--sv-text-secondary); font-size: 12px; }
+.sv-news__notice { margin: 0 0 16px; color: var(--sv-text-secondary); font-size: 14px; }
+.sv-news__list { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
+.sv-news__list li + li { border-top: 1px solid var(--sv-border); }
+.sv-news__list a { display: flex; flex-direction: column; gap: 4px; min-height: 44px; padding: 12px 4px; color: var(--sv-text-primary); text-decoration: none; }
+.sv-news__list a:hover { background: var(--sv-surface-active); color: var(--sv-text-primary); }
+.sv-news__title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; font-weight: 500; line-height: 1.5; }
+.sv-news__list time { color: var(--sv-text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.sv-news__more { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; color: var(--sv-text-secondary); font-size: 14px; text-decoration: none; }
+.sv-news__more:hover { color: var(--sv-text-primary); }
+.sv-news__empty { position: static; display: flex; flex: 1; flex-direction: column; min-height: 0; padding: 16px; color: var(--sv-text-secondary); text-align: center; }
+
 /* ==========================================================================
    공통 컴포넌트 (§5) — 테마 템플릿화용 유틸리티 클래스
    ========================================================================== */
@@ -190,10 +273,11 @@ a:hover { color: var(--sv-primary); }
 	justify-content: center;
 	gap: 8px;
 	min-height: 48px;            /* 주요 버튼 높이 48px 이상 */
-	padding: 0 24px;
+	padding: 12px 24px;
 	border-radius: var(--sv-radius-btn);
 	font-weight: 600;
 	font-size: 16px;
+	line-height: 1.5;
 	cursor: pointer;
 	transition: background-color 200ms ease, border-color 200ms ease;
 	border: 1px solid transparent;
@@ -203,13 +287,18 @@ a:hover { color: var(--sv-primary); }
 	background: var(--sv-primary);
 	color: var(--sv-text-primary);
 }
-.sv-btn--primary:hover { background: var(--sv-primary-hover); color: var(--sv-text-primary); }
+.sv-btn--primary:hover {
+	background: var(--sv-primary);
+	border-color: var(--sv-primary-hover);
+	color: var(--sv-text-primary);
+}
 .sv-btn--secondary {
 	background: transparent;
 	border-color: var(--sv-border);
 	color: var(--sv-text-primary);
 }
-.sv-btn--secondary:hover { background: var(--sv-surface-active); }
+.sv-btn--secondary:hover { background: var(--sv-surface-active); color: var(--sv-text-primary); }
+.sv-btn:active { border-color: var(--sv-primary-hover); }
 .sv-btn:disabled, .sv-btn[aria-disabled="true"] {
 	background: var(--sv-surface);
 	color: var(--sv-text-muted);
@@ -228,13 +317,14 @@ a:hover { color: var(--sv-primary); }
 	background: var(--sv-surface-active);
 	color: var(--sv-text-secondary);
 }
-.sv-badge--free  { background: rgba(37, 99, 235, .18); color: var(--sv-primary-hover); }
-.sv-badge--promo { background: rgba(245, 158, 11, .15); color: var(--sv-promotion); }
+.sv-badge--free  { background: var(--sv-surface-active); color: var(--sv-text-secondary); }
+.sv-badge--promo { background: var(--sv-surface-active); color: var(--sv-promotion); }
 .sv-badge--rise  { color: var(--sv-rise); }
 .sv-badge--fall  { color: var(--sv-fall); }
 
 /* 콘텐츠 카드 (강의·전자책 공통) */
 .sv-card {
+	min-width: 0;
 	background: var(--sv-surface);
 	border: 1px solid var(--sv-border);
 	border-radius: var(--sv-radius-card);
@@ -250,6 +340,8 @@ a:hover { color: var(--sv-primary); }
 	width: 100%;
 }
 .sv-card__title {
+	margin: 0 0 12px;
+	color: var(--sv-text-primary);
 	font-size: 18px;
 	font-weight: 600;
 	line-height: 1.5;
@@ -259,6 +351,46 @@ a:hover { color: var(--sv-primary); }
 	overflow: hidden;
 }
 .sv-card__meta { font-size: 14px; color: var(--sv-text-secondary); }
+.sv-card__media {
+	position: relative;
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	border-radius: var(--sv-radius-btn);
+	background: var(--sv-surface-active);
+	overflow: hidden;
+}
+.sv-card__media .sv-card__thumb { display: block; height: 100%; }
+.sv-card__play {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 44px;
+	min-height: 44px;
+	border: 1px solid var(--sv-border);
+	border-radius: 50%;
+	background: var(--sv-background);
+	color: var(--sv-text-primary);
+	pointer-events: none;
+}
+.sv-card__play svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.sv-card__footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 8px;
+	width: 100%;
+	margin-top: auto;
+	padding-top: 16px;
+	border-top: 1px solid var(--sv-border);
+}
+.sv-card__action { color: var(--sv-primary-hover); font-size: 14px; font-weight: 600; }
+.sv-card__footer .sv-card__meta { margin: 0; }
 
 /* 카드 그리드 — Desktop 4열 / Tablet 2열 / Mobile 1열 (§4)
    가로 스크롤은 추천 강의용 변형 .sv-card-grid--carousel 에만 적용 */
@@ -267,6 +399,7 @@ a:hover { color: var(--sv-primary); }
 	gap: 24px;
 	grid-template-columns: repeat(4, 1fr);
 }
+.sv-card-grid > * { min-width: 0; }
 @media (max-width: 1199px) {   /* Tablet 768–1199px */
 	.sv-card-grid { grid-template-columns: repeat(2, 1fr); }
 }
@@ -294,11 +427,12 @@ a:hover { color: var(--sv-primary); }
 	left: 0; right: 0; bottom: 0;
 	background: var(--sv-surface);
 	border-top: 1px solid var(--sv-border);
-	padding-bottom: env(safe-area-inset-bottom);
+	min-height: 64px;
+	padding-bottom: env(safe-area-inset-bottom, 0px);
 	z-index: 40;
 }
 body.sv-has-bottom-bar {
-	padding-bottom: calc(64px + env(safe-area-inset-bottom));
+	padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
 }
 
 /* 라이트박스·모달 */
@@ -311,32 +445,36 @@ body.sv-has-bottom-bar {
 
 /* --- TASK-0304: 리드마그넷 히어로 --- */
 .sv-hero {
-	margin: 48px auto;
-	padding: 64px 32px;
-	max-width: 960px;
-	text-align: center;
-	background:
-		radial-gradient(ellipse 60% 50% at 50% 0%, color-mix(in srgb, var(--sv-primary) 18%, transparent), transparent),
-		var(--sv-surface);
+	display: grid;
+	grid-template-columns: minmax(0, 6fr) minmax(0, 4fr);
+	align-items: center;
+	gap: 48px;
+	margin: 48px 0 64px;
+	padding: 48px;
+	text-align: left;
+	background: var(--sv-surface);
 	border: 1px solid var(--sv-border);
 	border-radius: var(--sv-radius-card);
 }
+.sv-hero__copy { min-width: 0; }
+.sv-hero__visual { display: grid; gap: 16px; min-width: 0; }
 .sv-hero__eyebrow {
+	margin: 0;
 	font-size: 14px;
 	font-weight: 600;
 	color: var(--sv-primary-hover);
 	letter-spacing: .02em;
 }
 .sv-hero__title {
-	margin: 16px 0;
-	font-size: 32px;
-	font-weight: 800;
-	line-height: 1.25;
+	margin: 16px 0 24px;
+	font-size: 40px;
+	font-weight: 700;
+	line-height: 1.3;
 	color: var(--sv-text-primary);
 }
 .sv-hero__desc {
-	margin: 0 auto 32px;
-	max-width: 480px;
+	margin: 0 0 24px;
+	max-width: 560px;
 	font-size: 16px;
 	color: var(--sv-text-secondary);
 }
@@ -344,18 +482,53 @@ body.sv-has-bottom-bar {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 12px;
-	justify-content: center;
+	justify-content: flex-start;
 	align-items: center;
 }
+.sv-hero__actions .sv-btn { order: 0; }
 .sv-hero__note {
+	order: 1;
 	flex-basis: 100%;
 	margin: 4px 0 0;
-	font-size: 13px;
-	color: var(--sv-text-muted);
+	font-size: 14px;
+	color: var(--sv-text-secondary);
+}
+.sv-hero__steps {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 24px;
+	margin: 24px 0 0;
+	padding: 0;
+	list-style: none;
+}
+.sv-hero__step { display: flex; align-items: center; gap: 8px; color: var(--sv-text-secondary); font-size: 14px; }
+.sv-hero__step svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.sv-hero__visual-note { margin: 0; color: var(--sv-text-secondary); font-size: 14px; line-height: 1.5; }
+.sv-guide-preview {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	min-height: 320px;
+	padding: 32px;
+	border: 1px solid var(--sv-border);
+	border-left: 4px solid var(--sv-primary);
+	border-radius: var(--sv-radius-card);
+	background: var(--sv-background);
+}
+.sv-guide-preview__label { color: var(--sv-text-secondary); font-size: 12px; font-weight: 500; }
+.sv-guide-preview__title { margin: 0; color: var(--sv-text-primary); font-size: 24px; font-weight: 700; line-height: 1.4; }
+.sv-guide-preview__row { display: flex; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--sv-border); color: var(--sv-text-secondary); font-size: 14px; }
+.sv-guide-preview__row svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+@media (max-width: 1199px) {
+	.sv-hero { padding: 32px; gap: 32px; }
 }
 @media (max-width: 767px) {
-	.sv-hero { padding: 40px 20px; margin: 24px 0; }
-	.sv-hero__title { font-size: 24px; }
+	.sv-hero { grid-template-columns: 1fr; padding: 24px 16px; margin: 24px 0 40px; gap: 32px; }
+	.sv-hero__title { font-size: 28px; line-height: 1.35; }
+	.sv-hero__actions { align-items: stretch; }
+	.sv-hero__actions .sv-btn { width: 100%; }
+	.sv-guide-preview { min-height: 256px; padding: 24px; }
+	.sv-market { margin-bottom: 40px; gap: 16px; }
 }
 
 /* --- TASK-0303: 무료 특강 라이트박스 --- */
@@ -397,6 +570,8 @@ body.sv-has-bottom-bar {
 	color: var(--sv-text-secondary);
 }
 .sv-lightbox__close {
+	min-height: 44px;
+	padding: 0;
 	position: absolute;
 	top: 8px;                    /* 다이얼로그 안쪽 배치 — 화면 밖으로 밀리지 않음 */
 	right: 8px;
@@ -412,20 +587,26 @@ body.sv-has-bottom-bar {
 }
 /* 카드 내부 뱃지·메타 배치 */
 .sv-card--course {
+	font-weight: 400;
 	text-align: left;
 	cursor: pointer;
-	display: block;
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	height: 100%;
 	width: 100%;
+	color: var(--sv-text-primary);
 	border: 1px solid var(--sv-border);
 }
 .sv-card--course .sv-card__badges {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 8px;
 	margin: 12px 0 8px;
 }
 .sv-card__thumb--empty {
 	display: block;
-	background: linear-gradient(135deg, var(--sv-surface-active), var(--sv-surface));
+	background: var(--sv-surface-active);
 }
 
 /* --- TASK-0404: 커리큘럼 아코디언 --- */
@@ -453,23 +634,31 @@ body.sv-has-bottom-bar {
 }
 .sv-acc__head::-webkit-details-marker { display: none; }
 .sv-acc__head::after {
-	content: '⌄';
+	content: '';
+	width: 8px;
+	height: 8px;
+	margin: 0 4px 4px 12px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: rotate(45deg);
 	transition: transform 200ms ease;
-	color: var(--sv-text-muted);
+	color: var(--sv-text-secondary);
 }
-.sv-acc[open] > .sv-acc__head::after { transform: rotate(180deg); }
-.sv-acc__count { font-size: 13px; color: var(--sv-text-muted); }
+.sv-acc[open] > .sv-acc__head::after { transform: rotate(225deg); }
+.sv-acc__count { font-size: 14px; color: var(--sv-text-secondary); }
 .sv-acc__body {
 	list-style: none;
 	margin: 0;
 	padding: 0 20px 12px;
 }
 .sv-lesson {
+	font-weight: 400;
 	display: flex;
 	align-items: center;
 	gap: 12px;
 	width: 100%;
-	padding: 10px 12px;
+	min-height: 48px;
+	padding: 12px;
 	border: none;
 	border-radius: var(--sv-radius-btn);
 	background: transparent;
@@ -492,11 +681,11 @@ body.sv-has-bottom-bar {
 	align-items: center;
 	gap: 10px;
 	font-size: 13px;
-	color: var(--sv-text-muted);
+	color: var(--sv-text-secondary);
 }
 .sv-lesson__hint { font-size: 12px; }
 .sv-lesson--locked .sv-lesson__title { color: var(--sv-text-secondary); }
-.sv-lesson--done .sv-lesson__title { color: var(--sv-text-muted); text-decoration: line-through; }
+.sv-lesson--done .sv-lesson__title { color: var(--sv-text-secondary); }
 
 /* 진도율 바 (TASK-0405) */
 .sv-progress {
@@ -559,6 +748,500 @@ body.sv-has-bottom-bar {
 	color: var(--sv-text-primary);
 	font-size: 16px;
 }
-.sv-input:focus { border-color: var(--sv-primary); outline: none; }
+.sv-input:focus { border-color: var(--sv-primary-hover); }
 .sv-label { display: block; font-size: 14px; color: var(--sv-text-secondary); margin-bottom: 8px; }
 .sv-error { font-size: 14px; color: var(--sv-rise); margin-top: 8px; }
+
+/* --- 섹션 제목과 가입 혜택: 안내 → 제목 → 설명 → 이동 순서 --- */
+.sv-courses, .sv-benefits { margin-bottom: 64px; }
+.sv-section-head {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 16px 24px;
+	margin-bottom: 24px;
+}
+.sv-section-head__eyebrow { margin: 0 0 8px; font-size: 14px; font-weight: 500; color: var(--sv-text-secondary); }
+.sv-section-head__title { margin: 0 0 8px; font-size: 24px; font-weight: 700; line-height: 1.4; color: var(--sv-text-primary); }
+.sv-section-head__desc { margin: 0; max-width: 640px; font-size: 16px; color: var(--sv-text-secondary); }
+.sv-section-head__link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--sv-text-secondary); font-size: 14px; font-weight: 500; text-decoration: none; }
+.sv-section-head__link:hover { color: var(--sv-text-primary); }
+.sv-section-head__link svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.sv-benefits {
+	display: grid;
+	grid-template-columns: minmax(0, 6fr) minmax(0, 4fr);
+	align-items: center;
+	gap: 48px;
+	padding: 48px;
+	border: 1px solid var(--sv-border);
+	border-radius: var(--sv-radius-card);
+	background: var(--sv-surface);
+}
+.sv-benefits__copy { min-width: 0; }
+.sv-benefits__visual { min-width: 0; }
+.sv-benefits__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.sv-benefits p { color: var(--sv-text-secondary); }
+
+/* --- 커스텀 헤더: 기본 Astra 헤더·푸터의 표시 여부는 PHP가 결정한다. --- */
+.sv-header { background: var(--sv-background); border-bottom: 1px solid var(--sv-border); }
+.sv-header__inner {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 32px;
+	width: 100%;
+	max-width: var(--sv-content-max);
+	min-height: 80px;
+	margin-inline: auto;
+	padding: 16px 32px;
+}
+.sv-header__brand { display: inline-flex; align-items: center; gap: 12px; min-width: 0; color: var(--sv-text-primary); font-size: 18px; font-weight: 700; line-height: 1.4; text-decoration: none; }
+.sv-header__brand:hover { color: var(--sv-text-primary); }
+.sv-header__mark { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 36px; height: 36px; border: 1px solid var(--sv-border); border-radius: var(--sv-radius-btn); background: var(--sv-surface); color: var(--sv-primary-hover); }
+.sv-header__mark svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.sv-header__nav { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.sv-header__nav a, .sv-header__account a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 12px; border-radius: var(--sv-radius-btn); color: var(--sv-text-secondary); font-size: 14px; font-weight: 500; text-decoration: none; }
+.sv-header__nav a:hover, .sv-header__account a:hover { background: var(--sv-surface); color: var(--sv-text-primary); }
+.sv-header__nav a[aria-current="page"],
+.sv-header__account a[aria-current="page"],
+.sv-header__mobile-links a[aria-current="page"] { background: var(--sv-surface-active); color: var(--sv-text-primary); }
+.sv-header__account { display: flex; align-items: center; gap: 8px; flex-shrink: 0; text-decoration: none; }
+.sv-header__account .sv-btn--primary { background: var(--sv-primary); color: var(--sv-text-primary); min-height: 48px; padding-inline: 16px; }
+.sv-header__account .sv-btn--primary:hover { background: var(--sv-primary); border-color: var(--sv-primary-hover); }
+.sv-header__mobile-menu { display: none; }
+.sv-header__toggle { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 8px; border: 1px solid var(--sv-border); border-radius: var(--sv-radius-btn); background: var(--sv-surface); color: var(--sv-text-primary); cursor: pointer; list-style: none; }
+.sv-header__toggle::-webkit-details-marker { display: none; }
+.sv-header__toggle::marker { content: ''; }
+.sv-header__toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.sv-header__mobile-menu[open] .sv-header__toggle { background: var(--sv-surface-active); }
+.sv-header__mobile-links {
+	position: absolute;
+	top: 100%;
+	left: 24px;
+	right: 24px;
+	z-index: 50;
+	display: grid;
+	gap: 4px;
+	max-height: calc(100dvh - 180px - env(safe-area-inset-bottom, 0px));
+	overflow-y: auto;
+	padding: 12px;
+	border: 1px solid var(--sv-border);
+	border-radius: var(--sv-radius-card);
+	background: var(--sv-surface);
+}
+.sv-header__mobile-menu:not([open]) .sv-header__mobile-links { display: none; }
+.sv-header__mobile-links a { display: flex; align-items: center; min-height: 48px; padding: 12px 16px; border-radius: var(--sv-radius-btn); color: var(--sv-text-secondary); text-decoration: none; }
+.sv-header__mobile-links a:hover { background: var(--sv-surface-active); color: var(--sv-text-primary); }
+
+/* 모바일 하단 메뉴와 실제 구매 바는 동일한 64px + 기기 안전 영역을 사용한다. */
+.sv-mobile-nav { display: none; }
+.sv-mobile-nav__link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 64px; padding: 8px 4px; color: var(--sv-text-secondary); font-size: 12px; line-height: 1.5; text-decoration: none; }
+.sv-mobile-nav__link svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.sv-mobile-nav__link:hover { color: var(--sv-text-primary); background: var(--sv-surface); }
+.sv-mobile-nav__link[aria-current="page"] { background: var(--sv-surface-active); color: var(--sv-text-primary); }
+
+/* --- 푸터 --- */
+.sv-footer { background: var(--sv-background); border-top: 1px solid var(--sv-border); }
+.sv-footer__inner { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 24px 48px; width: 100%; max-width: var(--sv-content-max); margin-inline: auto; padding: 32px; }
+.sv-footer__brand { color: var(--sv-text-primary); font-size: 18px; font-weight: 600; text-decoration: none; }
+.sv-footer__links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.sv-footer__links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--sv-text-secondary); font-size: 14px; text-decoration: none; }
+.sv-footer__links a:hover, .sv-footer__brand:hover { color: var(--sv-text-primary); }
+.sv-footer__note { flex-basis: 100%; margin: 0; color: var(--sv-text-secondary); font-size: 14px; line-height: 1.6; }
+
+/* --- Astra의 흰색 페이지·헤더·글 본문 표면 교정 --- */
+body .site,
+body .site-content,
+body .ast-primary-header-bar,
+body .main-header-bar,
+body .ast-above-header-bar,
+body .ast-below-header-bar,
+body .ast-mobile-header-content,
+body .ast-desktop-header-content,
+body .site-footer,
+body .site-below-footer-wrap,
+body .site-above-footer-wrap,
+body .ast-small-footer {
+	background: var(--sv-background) !important;
+	color: var(--sv-text-primary);
+	border-color: var(--sv-border);
+}
+body .site-content .ast-container { background: transparent; }
+body.ast-separate-container .ast-article-single,
+body.ast-separate-container .ast-article-post,
+body.ast-separate-container .ast-comment-list li,
+body.ast-separate-container .comments-area .comment-respond,
+body .ast-woocommerce-container {
+	background: var(--sv-surface) !important;
+	color: var(--sv-text-primary);
+	border: 1px solid var(--sv-border);
+	border-radius: var(--sv-radius-card);
+}
+body .entry-content,
+body .entry-title,
+body .ast-single-post .entry-title,
+body .site-title a,
+body .main-header-menu .menu-link { color: var(--sv-text-primary); }
+body .entry-meta, body .ast-breadcrumbs { color: var(--sv-text-secondary); }
+body .main-header-menu .sub-menu { background: var(--sv-surface); border-color: var(--sv-border); }
+body .site-content #primary, body .site-content #secondary { min-width: 0; }
+body .entry-content > .sv-hero:first-child { margin-top: 24px; }
+body .entry-content .sv-courses > h2 { margin: 0 0 24px; font-size: 24px; line-height: 1.4; }
+
+/* --- 폼: 로그인·계정·구매·전문가 등록에 같은 표면과 조작 높이 적용 --- */
+.sv-input,
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="search"],
+input[type="tel"],
+input[type="url"],
+input[type="number"],
+input[type="date"],
+select,
+textarea,
+body .woocommerce form .form-row .input-text,
+body .woocommerce form .form-row select,
+body .tutor-form-control,
+body .tutor-form-select,
+body .wc-block-components-text-input input,
+body .wc-block-components-combobox .wc-block-components-combobox-control input,
+body .wc-blocks-components-select .wc-blocks-components-select__select {
+	width: 100%;
+	max-width: 100%;
+	min-height: 48px;
+	padding: 12px 16px;
+	border: 1px solid var(--sv-border);
+	border-radius: var(--sv-radius-btn);
+	background: var(--sv-surface) !important;
+	color: var(--sv-text-primary) !important;
+	font-family: inherit;
+	font-size: 16px;
+	line-height: 1.5;
+	box-shadow: none;
+}
+textarea { min-height: 144px; resize: vertical; }
+input::placeholder, textarea::placeholder, body .tutor-form-control::placeholder { color: var(--sv-text-secondary); opacity: 1; }
+input:focus, select:focus, textarea:focus, body .tutor-form-control:focus { border-color: var(--sv-primary-hover); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--sv-primary); width: 20px; height: 20px; flex-shrink: 0; }
+input[type="file"] { max-width: 100%; color: var(--sv-text-secondary); }
+input[type="file"]::file-selector-button { min-height: 48px; margin-right: 12px; padding: 8px 16px; border: 1px solid var(--sv-border); border-radius: var(--sv-radius-btn); background: var(--sv-surface-active); color: var(--sv-text-primary); font: inherit; cursor: pointer; }
+label, .sv-label, body .tutor-form-label, body .woocommerce form .form-row label { color: var(--sv-text-secondary); font-size: 14px; line-height: 1.5; }
+body .woocommerce form .form-row label { margin-bottom: 8px; }
+body .woocommerce form .form-row .required { color: var(--sv-rise); }
+body .woocommerce form .form-row.woocommerce-invalid .input-text,
+body .tutor-form-control[aria-invalid="true"],
+[aria-invalid="true"] { border-color: var(--sv-rise); }
+input:disabled, select:disabled, textarea:disabled { color: var(--sv-text-muted) !important; cursor: not-allowed; }
+
+/* 주요 CTA 배경은 primary를 유지해 16px 흰색 문구의 대비를 확보한다.
+   hover 토큰은 테두리와 포커스 강조에 사용한다. */
+button,
+input[type="submit"],
+input[type="button"],
+input[type="reset"],
+body .woocommerce a.button,
+body .woocommerce button.button,
+body .woocommerce input.button,
+body .woocommerce #respond input#submit,
+body .woocommerce a.button.alt,
+body .woocommerce button.button.alt,
+body .woocommerce input.button.alt,
+body .tutor-btn,
+body .tutor-btn-primary,
+body .wc-block-components-button {
+	min-height: 48px;
+	padding: 12px 24px;
+	border: 1px solid transparent;
+	border-radius: var(--sv-radius-btn);
+	background: var(--sv-primary);
+	color: var(--sv-text-primary);
+	font-family: inherit;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.5;
+	text-decoration: none;
+	cursor: pointer;
+	transition: background-color 200ms ease, border-color 200ms ease;
+}
+body .woocommerce a.button:hover,
+body .woocommerce button.button:hover,
+body .woocommerce input.button:hover,
+body .woocommerce #respond input#submit:hover,
+body .woocommerce a.button.alt:hover,
+body .woocommerce button.button.alt:hover,
+body .woocommerce input.button.alt:hover,
+body .tutor-btn-primary:hover,
+body .wc-block-components-button:hover { background: var(--sv-primary); border-color: var(--sv-primary-hover); color: var(--sv-text-primary); }
+body .tutor-btn-outline-primary,
+body .tutor-btn-secondary,
+body .wc-block-components-button.is-secondary {
+	background: transparent;
+	border-color: var(--sv-border);
+	color: var(--sv-text-primary);
+}
+body .tutor-btn-outline-primary:hover, body .tutor-btn-secondary:hover,
+body .wc-block-components-button.is-secondary:hover { background: var(--sv-surface-active); border-color: var(--sv-border); color: var(--sv-text-primary); }
+button:disabled,
+input[type="submit"]:disabled,
+body .woocommerce .button:disabled,
+body .woocommerce .button.disabled,
+body .tutor-btn:disabled,
+body .wc-block-components-button:disabled,
+body .woocommerce .button[aria-disabled="true"] { background: var(--sv-surface-active); color: var(--sv-text-muted); cursor: not-allowed; opacity: 1; }
+body .woocommerce .button.loading,
+body .tutor-btn[aria-busy="true"],
+.sv-btn[aria-busy="true"] { cursor: progress; }
+
+/* --- WooCommerce: 목록·상세·내 계정·장바구니·결제 (클래식 + 블록) --- */
+body .woocommerce, body.woocommerce-page { color: var(--sv-text-primary); }
+body .woocommerce, body .tutor-wrap, body .tutor-dashboard { font-family: inherit; }
+body .woocommerce ul.products,
+body .tutor-course-list {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 24px;
+	margin: 0 0 32px;
+	padding: 0;
+}
+body .woocommerce ul.products::before,
+body .woocommerce ul.products::after { display: none; }
+body .tutor-course-list > * { min-width: 0; }
+body .woocommerce ul.products li.product { float: none; width: auto !important; margin: 0 !important; }
+body .woocommerce div.product .woocommerce-tabs .panel,
+body.woocommerce-cart .cart-collaterals .cart_totals,
+body.woocommerce-checkout #payment,
+body .woocommerce .woocommerce-MyAccount-content,
+body .woocommerce form.login,
+body .woocommerce form.register,
+body .woocommerce form.checkout_coupon,
+body .woocommerce .woocommerce-customer-details address,
+body .woocommerce ul.products li.product,
+body .wc-block-components-order-summary,
+body .wc-block-components-sidebar,
+body .wc-block-components-address-card,
+body .wc-block-checkout__payment-method,
+body .wc-block-components-checkout-step,
+body .wc-block-grid__product {
+	min-width: 0;
+	background: var(--sv-surface) !important;
+	color: var(--sv-text-primary);
+	border: 1px solid var(--sv-border);
+	border-radius: var(--sv-radius-card);
+	padding: 24px;
+}
+body .wc-block-components-radio-control-accordion-content,
+body .wc-block-components-radio-control .wc-block-components-radio-control__option,
+body .wc-block-components-totals-wrapper,
+body .wc-block-components-panel { background: var(--sv-surface); color: var(--sv-text-primary); border-color: var(--sv-border); }
+body .wc-block-components-form .wc-block-components-text-input label,
+body .wc-block-components-checkbox .wc-block-components-checkbox__label,
+body .wc-block-components-radio-control__label { color: var(--sv-text-secondary); }
+body .woocommerce form fieldset { padding: 24px; border: 1px solid var(--sv-border); border-radius: var(--sv-radius-card); }
+body .woocommerce ul.products li.product .woocommerce-loop-product__title,
+body .woocommerce div.product .product_title { color: var(--sv-text-primary); }
+body .woocommerce ul.products li.product .woocommerce-loop-product__title { font-size: 18px; line-height: 1.5; font-weight: 600; }
+body .woocommerce div.product .product_title { font-size: 32px; line-height: 1.35; font-weight: 700; }
+body .woocommerce ul.products li.product a img { border-radius: var(--sv-radius-btn); }
+body .woocommerce div.product .summary { min-width: 0; }
+body .woocommerce div.product p.price,
+body .woocommerce div.product span.price,
+body .woocommerce ul.products li.product .price,
+body .wc-block-components-product-price { color: var(--sv-text-primary); font-variant-numeric: tabular-nums; font-weight: 600; }
+body .woocommerce .price del { color: var(--sv-text-secondary); opacity: 1; font-weight: 400; }
+body .woocommerce .price ins { background: transparent; text-decoration: none; }
+body .woocommerce span.onsale { background: var(--sv-surface-active); color: var(--sv-promotion); border-radius: var(--sv-radius-btn); }
+body .woocommerce .woocommerce-result-count,
+body .woocommerce .woocommerce-breadcrumb,
+body .woocommerce .woocommerce-breadcrumb a,
+body .woocommerce div.product .product_meta,
+body .woocommerce .woocommerce-privacy-policy-text,
+body .wc-block-components-product-metadata,
+body .wc-block-components-totals-item__description { color: var(--sv-text-secondary); }
+body .woocommerce .quantity .qty { width: 88px; }
+body .woocommerce div.product .woocommerce-tabs ul.tabs { padding: 0; margin-bottom: 24px; }
+body .woocommerce div.product .woocommerce-tabs ul.tabs::before { border-color: var(--sv-border); }
+body .woocommerce div.product .woocommerce-tabs ul.tabs li { background: var(--sv-surface); border-color: var(--sv-border); border-radius: var(--sv-radius-btn) var(--sv-radius-btn) 0 0; margin: 0 8px 0 0; }
+body .woocommerce div.product .woocommerce-tabs ul.tabs li a { min-height: 48px; padding: 12px 16px; color: var(--sv-text-secondary); font-weight: 500; }
+body .woocommerce div.product .woocommerce-tabs ul.tabs li.active { background: var(--sv-surface-active); border-bottom-color: var(--sv-primary-hover); }
+body .woocommerce div.product .woocommerce-tabs ul.tabs li.active a { color: var(--sv-text-primary); }
+body .woocommerce div.product .woocommerce-tabs ul.tabs li::before,
+body .woocommerce div.product .woocommerce-tabs ul.tabs li::after { display: none; }
+body .woocommerce .woocommerce-MyAccount-navigation ul { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+body .woocommerce .woocommerce-MyAccount-navigation li a { display: flex; align-items: center; min-height: 48px; padding: 12px 16px; border-radius: var(--sv-radius-btn); color: var(--sv-text-secondary); text-decoration: none; }
+body .woocommerce .woocommerce-MyAccount-navigation li.is-active a { background: var(--sv-surface-active); color: var(--sv-text-primary); }
+body .woocommerce .woocommerce-MyAccount-navigation li a:hover { background: var(--sv-surface); color: var(--sv-text-primary); }
+body.woocommerce-checkout #payment ul.payment_methods { border-color: var(--sv-border); }
+body.woocommerce-checkout #payment div.payment_box { background: var(--sv-surface-active); color: var(--sv-text-secondary); border-radius: var(--sv-radius-btn); }
+body.woocommerce-checkout #payment div.payment_box::before { border-bottom-color: var(--sv-surface-active); }
+body.woocommerce-checkout #payment div.form-row { padding-inline: 0; }
+body.woocommerce-checkout #payment label { color: var(--sv-text-primary); }
+body .woocommerce .woocommerce-info,
+body .woocommerce .woocommerce-message,
+body .woocommerce .woocommerce-error,
+body .wc-block-components-notice-banner,
+body .tutor-alert { background: var(--sv-surface-active); color: var(--sv-text-primary); border-color: var(--sv-border); border-radius: var(--sv-radius-btn); }
+body .woocommerce .woocommerce-error { border-top-color: var(--sv-rise); }
+body .woocommerce .woocommerce-error::before { color: var(--sv-rise); }
+body .woocommerce .woocommerce-info::before, body .woocommerce .woocommerce-message::before { color: var(--sv-primary-hover); }
+
+/* Select2를 사용하는 주소·계정 필드도 기본 흰색 표면이 나타나지 않게 한다. */
+body .select2-container--default .select2-selection--single { min-height: 48px; padding: 8px; background: var(--sv-surface); border-color: var(--sv-border); border-radius: var(--sv-radius-btn); }
+body .select2-container--default .select2-selection--single .select2-selection__rendered { color: var(--sv-text-primary); }
+body .select2-container--default .select2-selection--single .select2-selection__placeholder { color: var(--sv-text-secondary); }
+body .select2-container--default .select2-selection--single .select2-selection__arrow { height: 46px; }
+body .select2-dropdown, body .select2-search--dropdown .select2-search__field { background: var(--sv-surface); color: var(--sv-text-primary); border-color: var(--sv-border); }
+body .select2-container--default .select2-results__option[aria-selected="true"],
+body .select2-container--default .select2-results__option[data-selected="true"],
+body .select2-container--default .select2-results__option--highlighted { background: var(--sv-surface-active); color: var(--sv-text-primary); }
+
+/* --- 표: 숫자 정렬과 대비, 필요한 표 영역 안에서만 가로 스크롤 --- */
+table,
+body .woocommerce table.shop_table,
+body .tutor-table,
+body .wc-block-cart-items { width: 100%; border: 1px solid var(--sv-border); border-collapse: separate; border-spacing: 0; border-radius: var(--sv-radius-card); background: var(--sv-surface); color: var(--sv-text-primary); font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td,
+body .woocommerce table.shop_table th,
+body .woocommerce table.shop_table td,
+body .tutor-table th,
+body .tutor-table td { padding: 16px; border-color: var(--sv-border); background: transparent; color: var(--sv-text-primary); vertical-align: middle; }
+thead th,
+body .woocommerce table.shop_table thead th,
+body .tutor-table thead th { background: var(--sv-surface-active); color: var(--sv-text-secondary); font-weight: 500; text-align: left; }
+body .woocommerce table.shop_table tfoot th,
+body .woocommerce table.shop_table tfoot td { background: var(--sv-surface-active); color: var(--sv-text-primary); border-color: var(--sv-border); }
+body.woocommerce-cart table.cart td.actions .coupon .input-text { width: 180px; min-height: 48px; border-color: var(--sv-border); background: var(--sv-surface); color: var(--sv-text-primary); }
+body .woocommerce-cart-form, .sv-table-wrap { max-width: 100%; overflow-x: auto; }
+
+/* --- Tutor: 목록·상세·커리큘럼·수강실·대시보드 --- */
+body .tutor-wrap, body .tutor-dashboard { color: var(--sv-text-primary); }
+body .tutor-card,
+body .tutor-course-details-widget,
+body .tutor-course-topic,
+body .tutor-dashboard-content,
+body .tutor-course-content-content,
+body .tutor-course-details-tab,
+body .tutor-course-details-instructors,
+body .tutor-course-details-reviews,
+body .tutor-login-wrap,
+body .tutor-lesson-sidebar,
+body .tutor-course-single-sidebar-wrapper,
+body .tutor-modal-content,
+body .tutor-accordion-item,
+body .tutor-dropdown { background: var(--sv-surface) !important; color: var(--sv-text-primary); border: 1px solid var(--sv-border); border-radius: var(--sv-radius-card); }
+body .tutor-dashboard-content, body .tutor-login-wrap { padding: 24px; }
+body .tutor-course-details-widget { overflow: hidden; }
+body .tutor-card-body { padding: 24px; }
+body .tutor-card-footer { background: transparent; border-color: var(--sv-border); padding: 16px 24px; }
+body .tutor-course-thumbnail { aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--sv-radius-card) var(--sv-radius-card) 0 0; }
+body .tutor-course-thumbnail img { width: 100%; height: 100%; object-fit: cover; }
+body .tutor-course-name, body .tutor-course-name a,
+body .tutor-color-black, body .tutor-color-body,
+body .tutor-course-details-title, body .tutor-accordion-item-header { color: var(--sv-text-primary) !important; }
+body .tutor-color-secondary,
+body .tutor-color-muted,
+body .tutor-meta,
+body .tutor-course-details-widget-list { color: var(--sv-text-secondary) !important; }
+body .tutor-course-name { font-size: 18px; line-height: 1.5; font-weight: 600; }
+body .tutor-course-details-title { font-size: 32px; line-height: 1.35; font-weight: 700; }
+body .tutor-accordion-item-header, body .tutor-course-topic-title,
+body .tutor-course-topic-item { background: var(--sv-surface); color: var(--sv-text-primary); border-color: var(--sv-border); min-height: 48px; }
+body .tutor-course-topic-item:hover,
+body .tutor-course-topic-item.is-active,
+body .tutor-course-topic-item.active,
+body .tutor-accordion-item-header.is-active,
+body .tutor-dashboard-menu-item.active,
+body .tutor-dashboard-menu-item:hover { background: var(--sv-surface-active); color: var(--sv-text-primary); }
+body .tutor-dashboard-menu-item a { color: var(--sv-text-secondary); min-height: 48px; }
+body .tutor-dashboard-menu-item.active a { color: var(--sv-text-primary); }
+body .tutor-nav, body .tutor-dashboard-left-menu { border-color: var(--sv-border); }
+body .tutor-nav-link { color: var(--sv-text-secondary); min-height: 48px; }
+body .tutor-nav-link.is-active { background: var(--sv-surface-active); color: var(--sv-text-primary); border-color: var(--sv-primary-hover); }
+body .tutor-form-check-input { background-color: var(--sv-surface); border-color: var(--sv-text-secondary); }
+body .tutor-form-check-input:checked { background-color: var(--sv-primary); border-color: var(--sv-primary); }
+body .tutor-bg-white { background: var(--sv-surface) !important; }
+body .tutor-bg-gray { background: var(--sv-surface-active) !important; }
+body .tutor-pagination-wrap, body .woocommerce nav.woocommerce-pagination ul { border-color: var(--sv-border); }
+body .tutor-pagination-wrap a,
+body .woocommerce nav.woocommerce-pagination ul li a,
+body .woocommerce nav.woocommerce-pagination ul li span { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; background: var(--sv-surface); color: var(--sv-text-secondary); border-color: var(--sv-border); }
+body .tutor-pagination-wrap a.active,
+body .woocommerce nav.woocommerce-pagination ul li span.current { background: var(--sv-surface-active); color: var(--sv-text-primary); }
+
+/* --- 공통 반응형 마감 --- */
+@media (max-width: 1199px) {
+	body .woocommerce ul.products,
+	body .tutor-course-list { grid-template-columns: repeat(2, 1fr); }
+	.sv-header__inner { gap: 16px; padding-inline: 24px; }
+	.sv-header__nav { display: none; }
+	.sv-header__account { margin-left: auto; }
+	.sv-header__mobile-menu { display: block; }
+	.sv-footer__inner { padding-inline: 24px; }
+	.sv-benefits { gap: 32px; padding: 32px; }
+}
+@media (max-width: 767px) {
+	body .woocommerce ul.products,
+	body .tutor-course-list { grid-template-columns: 1fr; gap: 16px; }
+	.sv-header__inner { min-height: 64px; gap: 8px; padding: 8px 16px; }
+	.sv-header__brand { gap: 8px; font-size: 16px; }
+	.sv-header__mark { width: 32px; height: 32px; }
+	.sv-header__account { min-height: 44px; padding: 8px 12px; font-size: 14px; }
+	.sv-header__account a { padding: 8px; font-size: 14px; }
+	.sv-header__account .sv-btn--primary { padding-inline: 12px; }
+	.sv-header__mobile-links { left: 16px; right: 16px; }
+	.sv-header__toggle { font-size: 14px; }
+	.sv-mobile-nav {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 40;
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+		border-top: 1px solid var(--sv-border);
+		background: var(--sv-background);
+	}
+	body.sv-has-mobile-nav { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+	body.sv-has-purchase-bar { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+	body.sv-has-purchase-bar .sv-mobile-nav { display: none; }
+	.sv-footer__inner { gap: 16px; padding: 24px 16px; }
+	.sv-footer__links { width: 100%; gap: 4px 16px; }
+	.sv-courses, .sv-benefits { margin-bottom: 40px; }
+	.sv-section-head { align-items: flex-start; margin-bottom: 16px; }
+	.sv-section-head__title, body .entry-content .sv-courses > h2 { font-size: 20px; }
+	.sv-benefits { grid-template-columns: 1fr; gap: 24px; padding: 24px 16px; }
+	.sv-benefits__actions .sv-btn { width: 100%; }
+	.sv-news { padding: 16px; }
+	.sv-lesson { flex-wrap: wrap; gap: 8px; }
+	.sv-lesson__title { min-width: 0; }
+	.sv-lesson__meta { width: 100%; margin-left: 32px; flex-wrap: wrap; }
+	body .woocommerce .woocommerce-MyAccount-content { margin-top: 24px; }
+	body .woocommerce ul.products li.product,
+	body.woocommerce-cart .cart-collaterals .cart_totals,
+	body.woocommerce-checkout #payment,
+	body .woocommerce .woocommerce-MyAccount-content,
+	body .woocommerce div.product .woocommerce-tabs .panel,
+	body .wc-block-components-order-summary,
+	body .wc-block-components-sidebar,
+	body .wc-block-components-checkout-step,
+	body .tutor-dashboard-content,
+	body .tutor-login-wrap,
+	body .tutor-card-body { padding: 16px; }
+	body .tutor-card-footer { padding: 16px; }
+	body .woocommerce div.product .product_title, body .tutor-course-details-title { font-size: 24px; line-height: 1.4; }
+	body .woocommerce table.shop_table,
+	body .tutor-table { display: block; max-width: 100%; overflow-x: auto; }
+	body .woocommerce table.shop_table_responsive tr td { background: var(--sv-surface); color: var(--sv-text-primary); }
+	body.woocommerce-cart table.cart td.actions .coupon .input-text { width: 100%; margin-bottom: 8px; }
+}
+
+/* 사용자 설정을 자체 티커·진도·메뉴·플러그인 전환에도 일괄 적용한다. */
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after {
+		animation: none !important;
+		transition: none !important;
+		scroll-behavior: auto !important;
+	}
+}

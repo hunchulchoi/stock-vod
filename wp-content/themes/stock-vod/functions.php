@@ -6,7 +6,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'STOCK_VOD_VERSION', '0.1.0' );
+define( 'STOCK_VOD_VERSION', '0.2.0' );
 
 add_action( 'wp_enqueue_scripts', function () {
 	// Pretendard Variable (CDN)
@@ -24,6 +24,8 @@ add_action( 'wp_enqueue_scripts', function () {
 		STOCK_VOD_VERSION
 	);
 
+	wp_enqueue_style( 'stock-vod-ux', get_stylesheet_directory_uri() . '/assets/ux-polish.css', [ 'stock-vod-global' ], STOCK_VOD_VERSION );
+
 	wp_enqueue_script(
 		'stock-vod-global',
 		get_stylesheet_directory_uri() . '/assets/global.js',
@@ -38,3 +40,91 @@ add_action( 'wp_enqueue_scripts', function () {
 		'loggedIn'  => is_user_logged_in(),
 	] );
 }, 20 );
+
+/** Shared destinations use the real WooCommerce/Tutor pages, including custom slugs. */
+function sv_navigation_links(): array {
+	$dashboard_id = function_exists( 'tutor_utils' ) ? (int) tutor_utils()->get_option( 'tutor_dashboard_page_id' ) : 0;
+	$links = [
+		'home' => [ 'label' => '홈', 'url' => home_url( '/' ), 'icon' => 'home', 'current' => is_front_page() ],
+		'courses' => [ 'label' => '강의', 'url' => get_post_type_archive_link( 'courses' ) ?: home_url( '/courses/' ), 'icon' => 'play', 'current' => is_post_type_archive( 'courses' ) || is_singular( 'courses' ) ],
+		'ebooks' => [ 'label' => '전자책', 'url' => function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : home_url( '/shop/' ), 'icon' => 'book', 'current' => function_exists( 'is_shop' ) && ( is_shop() || is_product() || is_product_taxonomy() ) ],
+		'classroom' => [ 'label' => '내 강의실', 'url' => $dashboard_id ? get_permalink( $dashboard_id ) : home_url( '/my-account/' ), 'icon' => 'user', 'current' => $dashboard_id && is_page( $dashboard_id ) ],
+	];
+	return $links;
+}
+
+/** One line-icon family; caller only supplies an internal, allowlisted name. */
+function sv_icon( string $name ): string {
+	$paths = [
+		'home' => '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1z"/>',
+		'play' => '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4z"/>',
+		'book' => '<path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15"/>',
+		'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+		'arrow' => '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+		'menu' => '<path d="M4 6h16M4 12h16M4 18h16"/>',
+	];
+	return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . ( $paths[ $name ] ?? $paths['arrow'] ) . '</svg>';
+}
+
+function sv_navigation_anchor( array $item, string $class = '' ): string {
+	return '<a class="' . esc_attr( $class ) . '" href="' . esc_url( $item['url'] ) . '"' . ( $item['current'] ? ' aria-current="page"' : '' ) . '>'
+		. ( $class ? sv_icon( $item['icon'] ) : '' ) . '<span>' . esc_html( $item['label'] ) . '</span></a>';
+}
+
+// Keep the front page focused on its hero rather than a redundant “홈” heading.
+add_filter( 'astra_the_title_enabled', function ( $enabled ) { return is_front_page() ? false : $enabled; } );
+add_filter( 'woocommerce_page_title', function ( $title ) { return is_shop() ? '전자책' : $title; } );
+
+// Korean packs are primary; supplement untranslated Tutor frontend strings only.
+add_filter( 'gettext_tutor', function ( $translated, $text ) {
+	if ( is_admin() || 'ko_KR' !== determine_locale() ) { return $translated; }
+	$labels = [
+		'Find quiz attempts inside your courses' => '강의에서 퀴즈 기록을 확인하세요', 'Access all your lesson & video notes in one place' => '강의와 영상 노트를 한곳에서 확인하세요', 'Everything about your account now lives in one place' => '계정 정보를 한곳에서 관리하세요', 'Switch between dark and light mode whenever you like' => '화면 설정을 확인해 보세요', 'Time Spent' => '학습 시간', 'See All' => '전체 보기', 'Home' => '홈', 'Explore' => '둘러보기', 'Start' => '수강 시작', 'Skip' => '건너뛰기', 'Take the Tour' => '이용 방법 보기', 'Your learning experience just got a whole lot better' => '새로운 강의실 이용 방법을 살펴보세요', '%1$s%% Complete' => '%1$s%% 완료', 'Ooh! Access Denied' => '접근할 수 없는 화면입니다', 'All Courses' => '전체 강의', 'Courses' => '강의', 'Course' => '강의', 'Course Info' => '강의 소개',
+		'Course Content' => '커리큘럼', 'About Course' => '강의 소개', 'What Will You Learn?' => '이런 내용을 배워요',
+		'Student Ratings & Reviews' => '수강생 후기', 'Ratings & Reviews' => '수강생 후기', 'No Review Yet' => '아직 등록된 후기가 없어요',
+		'Free' => '무료', 'Free ' => '무료', 'Enroll Now' => '수강 신청', 'Start Learning' => '수강 시작', 'Continue Learning' => '이어서 수강',
+		'Course Progress' => '수강 진도', 'Complete Course' => '수강 완료', 'Mark as Complete' => '완료로 표시',
+		'Dashboard' => '내 강의실', 'My Profile' => '내 프로필', 'Enrolled Courses' => '수강 중인 강의', 'Wishlist' => '관심 강의',
+		'Reviews' => '후기', 'My Quiz Attempts' => '퀴즈 기록', 'Purchase History' => '구매 내역', 'Settings' => '계정 설정', 'Logout' => '로그아웃',
+		'Login' => '로그인', 'Register' => '회원가입', 'Sign In' => '로그인', 'Sign Up' => '회원가입',
+		'Username or Email Address' => '아이디 또는 이메일', 'Username or Email' => '아이디 또는 이메일',
+		'Password' => '비밀번호', 'Remember Me' => '로그인 상태 유지', 'Forgot Password?' => '비밀번호를 잊으셨나요?',
+		"Don't have an account?" => '아직 회원이 아니신가요?', 'Register Now' => '회원가입',
+		'First Name' => '이름', 'Last Name' => '성', 'User Name' => '아이디', 'Username' => '아이디',
+		'E-Mail' => '이메일', 'Email' => '이메일', 'Password confirmation' => '비밀번호 확인', 'Password Confirmation' => '비밀번호 확인',
+		'Become an Instructor' => '전문가 등록', 'Register as instructor' => '전문가로 등록하기', 'Instructor' => '강사',
+		'Categories' => '분야', 'Category' => '분야', 'Level' => '난이도', 'All Levels' => '모든 수준',
+		'Beginner' => '입문', 'Intermediate' => '중급', 'Expert' => '고급', 'Price' => '가격', 'Paid' => '유료',
+		'Search' => '검색', 'Search Courses...' => '강의 검색', 'Search Courses' => '강의 검색',
+		'Release Date (newest first)' => '최신순', 'Release Date (oldest first)' => '오래된 순', 'Course Title (a-z)' => '제목순', 'Course Title (z-a)' => '제목 역순',
+		'No Data Available in this Section' => '아직 표시할 내용이 없어요', 'No courses found' => '등록된 강의가 없어요',
+		'Duration' => '수강 시간', 'Total Enrolled' => '수강 인원', 'Last Updated' => '마지막 업데이트',
+		'A course by' => '강사 소개', 'Material Includes' => '제공 자료', 'Requirements' => '수강 준비', 'Audience' => '수강 대상',
+	];
+	return $labels[ $text ] ?? $translated;
+}, 10, 2 );
+
+add_action( 'tutor_course/archive/before_loop', function () {
+	if ( ! is_post_type_archive( 'courses' ) ) { return; }
+	echo '<div class="sv-section-head"><div><p class="sv-section-head__eyebrow">나에게 맞는 속도로</p><h1 class="sv-section-head__title">투자 강의</h1><p class="sv-section-head__desc">차트 기초부터 실전 전략까지, 필요한 공부를 찾아보세요.</p></div></div>';
+} );
+
+/** Theme-owned editorial illustrations are placeholders, not book-cover claims. */
+function sv_demo_course_visual( int $post_id ): string {
+	$visual = get_post_meta( $post_id, 'sv_demo_visual', true );
+	return in_array( $visual, [ 'chart', 'strategy', 'risk' ], true )
+		? get_stylesheet_directory_uri() . '/assets/illustrations/' . $visual . '.svg' : '';
+}
+add_filter( 'post_thumbnail_html', function ( $html, $post_id ) {
+	$url = sv_demo_course_visual( (int) $post_id );
+	return $url ? '<img src="' . esc_url( $url ) . '" alt="" loading="lazy" class="sv-card__thumb">' : $html;
+}, 10, 2 );
+add_filter( 'woocommerce_placeholder_img_src', function () { return get_stylesheet_directory_uri() . '/assets/illustrations/ebook.svg'; } );
+
+add_filter( 'gettext_with_context_tutor', function ( $translated, $text ) {
+	return ! is_admin() && 'ko_KR' === determine_locale() && 'Hi,' === $text ? '안녕하세요,' : $translated;
+}, 10, 2 );
+add_filter( 'ngettext_tutor', function ( $translated, $single ) {
+	return ! is_admin() && 'ko_KR' === determine_locale() && '%1$s of %2$s %3$s' === $single ? '전체 %2$s %3$s 중 %1$s 완료' : $translated;
+}, 10, 2 );
+add_filter( 'tutor_theme_header_selector', function () { return '.sv-header'; } );
