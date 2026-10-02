@@ -56,3 +56,4 @@ echo "== 검증 =="
 ./scripts/verify-env.sh
 ./scripts/verify-theme.sh
 ./scripts/verify-shop.sh
+./scripts/verify-home.sh

@@ -31,12 +31,12 @@ add_filter( 'woocommerce_cart_needs_shipping_address', '__return_false' );
 
 function sv_ticker_symbols(): array {
 	return [
-		[ 'proName' => 'KRX:KOSPI',      'title' => 'KOSPI' ],
-		[ 'proName' => 'KRX:KOSDAQ',     'title' => 'KOSDAQ' ],
-		[ 'proName' => 'NASDAQ:IXIC',    'title' => 'NASDAQ' ],
-		[ 'proName' => 'SP:SPX',         'title' => 'S&P 500' ],
-		[ 'proName' => 'CME_MINI:NQ1!',  'title' => '미니 나스닥 선물' ],
-		[ 'proName' => 'TVC:HSI',        'title' => '항셍' ],
+		[ 'proName' => 'KRX:KOSPI',      'description' => 'KOSPI' ],
+		[ 'proName' => 'KRX:KOSDAQ',     'description' => 'KOSDAQ' ],
+		[ 'proName' => 'NASDAQ:IXIC',    'description' => 'NASDAQ' ],
+		[ 'proName' => 'SP:SPX',         'description' => 'S&P 500' ],
+		[ 'proName' => 'CME_MINI:NQ1!',  'description' => '미니 나스닥 선물' ],
+		[ 'proName' => 'HKEX:HSI1!',     'description' => '항셍 선물' ],
 	];
 }
 
@@ -50,6 +50,7 @@ function sv_render_ticker(): string {
 		'locale'          => 'kr',
 	];
 	return '<div class="sv-ticker" role="region" aria-label="실시간 증시 전광판">'
+		. '<div class="sv-ticker__fallback" role="status">증시 정보를 불러오지 못했습니다. <button type="button" class="sv-ticker__retry" onclick="location.reload()">다시 시도</button></div>'
 		. '<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div>'
 		. '<script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>'
 		. wp_json_encode( $config, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE )

@@ -73,6 +73,26 @@ a:hover { color: var(--sv-primary); }
 .sv-ticker iframe {
 	height: var(--sv-ticker-height) !important;
 }
+/* 외부 위젯 실패 안내 (DESIGN.md §5·§8) — global.js가 iframe 미생성 시 표시 */
+.sv-ticker__fallback {
+	display: none;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	height: var(--sv-ticker-height);
+	font-size: 14px;
+	color: var(--sv-text-secondary);
+}
+.sv-ticker__retry {
+	color: var(--sv-primary-hover);
+	background: none;
+	border: none;
+	cursor: pointer;
+	font-size: inherit;
+	text-decoration: underline;
+}
+.sv-ticker--failed .sv-ticker__fallback { display: flex; }
+.sv-ticker--failed .tradingview-widget-container { display: none; }
 
 /* ==========================================================================
    공통 컴포넌트 (§5) — 테마 템플릿화용 유틸리티 클래스
