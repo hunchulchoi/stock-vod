@@ -4,6 +4,13 @@ defined( 'ABSPATH' ) || exit;
 
 function sv_ux_korean_locale(): string { return 'ko_KR'; }
 
+/** Public UI language is explicit even when WordPress cannot save WPLANG without packs. */
+function sv_frontend_locale( string $locale ): string {
+	return ! is_admin() && 'ko_KR' === get_option( 'sv_frontend_locale' ) ? 'ko_KR' : $locale;
+}
+add_filter( 'locale', 'sv_frontend_locale', 20 );
+add_filter( 'determine_locale', 'sv_frontend_locale', 20 );
+
 function sv_configure_ux(): void {
 	update_option( 'WPLANG', 'ko_KR' );
 	// WordPress cached the old locale before init; update this response as well.
@@ -13,6 +20,7 @@ function sv_configure_ux(): void {
 		add_filter( 'locale', 'sv_ux_korean_locale' );
 		add_filter( 'determine_locale', 'sv_ux_korean_locale' );
 	}
+	update_option( 'sv_frontend_locale', 'ko_KR' );
 	update_option( 'woocommerce_enable_myaccount_registration', 'yes' );
 	update_option( 'users_can_register', 1 );
 	$privacy = [
@@ -53,11 +61,11 @@ function sv_configure_ux(): void {
 	foreach ( get_posts( [ 'post_type' => 'courses', 'post_status' => 'publish', 'numberposts' => -1, 'meta_key' => 'sv_video_url', 'meta_value' => 'https://www.youtube.com/embed/aqz-KE-bpKQ?autoplay=1' ] ) as $course ) {
 		if ( isset( $demo_visuals[ $course->post_title ] ) ) { update_post_meta( $course->ID, 'sv_demo_visual', $demo_visuals[ $course->post_title ] ); }
 	}
-	update_option( 'sv_ux_setup_version', '0.2.1', false );
+	update_option( 'sv_ux_setup_version', '0.2.2', false );
 }
 
 function sv_maybe_configure_ux(): void {
-	if ( '0.2.1' !== get_option( 'sv_ux_setup_version' ) ) { sv_configure_ux(); }
+	if ( '0.2.2' !== get_option( 'sv_ux_setup_version' ) ) { sv_configure_ux(); }
 }
 // Taxonomies and shortcodes are registered; setup precedes frontend rendering/POST handlers.
 add_action( 'init', 'sv_maybe_configure_ux', 20 );

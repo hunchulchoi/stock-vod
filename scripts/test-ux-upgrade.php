@@ -3,7 +3,7 @@
 $options = [ 'WPLANG', 'users_can_register', 'woocommerce_enable_myaccount_registration',
 	'woocommerce_registration_privacy_policy_text', 'woocommerce_checkout_privacy_policy_text',
 	'woocommerce_registration_generate_username', 'woocommerce_registration_generate_password',
-	'woocommerce_price_num_decimals', 'blogname', 'tutor_option', 'sv_ux_setup_version' ];
+	'woocommerce_price_num_decimals', 'blogname', 'tutor_option', 'sv_ux_setup_version', 'sv_frontend_locale' ];
 $saved = [];
 foreach ( $options as $key ) { $saved[ $key ] = get_option( $key, null ); }
 $saved_posts = [];
@@ -21,13 +21,15 @@ foreach ( get_posts( [ 'post_type' => 'courses', 'post_status' => 'publish', 'nu
 $page = get_page_by_path( 'instructor-registration' );
 $checks = 0;
 $member_id = 0;
+$original_locale = $GLOBALS['locale'];
 $check = function ( $ok, $label ) use ( &$checks ) {
 	if ( ! $ok ) { throw new RuntimeException( $label ); }
 	$checks++; echo "PASS {$label}\n";
 };
 try {
 	delete_option( 'sv_ux_setup_version' );
-	update_option( 'WPLANG', 'en_US' );
+	delete_option( 'sv_frontend_locale' );
+	update_option( 'WPLANG', '' );
 	update_option( 'users_can_register', 0 );
 	switch_to_locale( 'en_US' );
 	wp_update_post( [ 'ID' => $page->ID, 'post_title' => 'Instructor Registration' ] );
@@ -66,8 +68,10 @@ try {
 	$check( ! preg_match( '/Ooh! Access Denied|system\s+administrator|alt="disabled"/', $html ), 'No English error or decorative disabled image label' );
 	// Exercise the production case where the official Korean pack is not yet installed.
 	remove_filter( 'locale', 'sv_ux_korean_locale' ); remove_filter( 'determine_locale', 'sv_ux_korean_locale' );
+	delete_option( 'sv_frontend_locale' );
 	restore_current_locale();
 	switch_to_locale( 'en_US' );
+	update_option( 'WPLANG', '' );
 	$no_korean_pack = function ( $languages ) { return array_values( array_diff( $languages, [ 'ko_KR' ] ) ); };
 	add_filter( 'get_available_languages', $no_korean_pack );
 	// WP_Locale_Switcher caches available languages; locale switching can still fail.
@@ -81,6 +85,11 @@ try {
 		$check( 'ko_KR' === get_locale() && 'ko_KR' === determine_locale(), 'First response language is Korean even without translation packs' );
 		$html = do_shortcode( '[tutor_instructor_registration_form]' );
 		$check( str_contains( $html, '전문가로 등록하기' ), 'Pack-free deployment still renders the Korean expert form' );
+		remove_filter( 'locale', 'sv_ux_korean_locale' ); remove_filter( 'determine_locale', 'sv_ux_korean_locale' );
+		restore_current_locale();
+		$GLOBALS['locale'] = 'en_US'; // Fresh request cache when WPLANG is still empty.
+		sv_maybe_configure_ux();
+		$check( 'ko_KR' === determine_locale(), 'Korean frontend survives later requests when WordPress rejects pack-free WPLANG writes' );
 	} finally { $available->setValue( $locale_switcher, $original_available ); remove_filter( 'get_available_languages', $no_korean_pack ); }
 } finally {
 	if ( $member_id && ! is_wp_error( $member_id ) ) { require_once ABSPATH . 'wp-admin/includes/user.php'; wp_delete_user( $member_id ); }
@@ -93,5 +102,6 @@ try {
 	}
 	remove_filter( 'locale', 'sv_ux_korean_locale' ); remove_filter( 'determine_locale', 'sv_ux_korean_locale' );
 	restore_current_locale();
+	$GLOBALS['locale'] = $original_locale;
 }
 echo "{$checks} deployment and expert registration checks passed\n";
