@@ -59,3 +59,33 @@ v0.2.16 공개 운영 요청에서 비회원 사용자 API 401, 작성자 조회
 ## 최종 배포 확인 — v0.2.18
 
 2026-10-02 `v0.2.18`을 main에 반영하고 운영 배포했다. 읽기 전용 운영 검증에서 홈페이지와 시세·뉴스 JSON 응답, 비회원 사용자 API 401, 작성자·사용자 사이트맵 404, PHP 버전 헤더 제거를 확인했다. 메인의 정상 응답 3회 TTFB는 546·469·320ms였으며 해당 시점·회선의 측정값이다. 계정이 필요한 세션·권한 흐름은 로컬 통합 테스트 결과로 구분한다. Vimeo 실제 재생은 사용자의 정상 동작 확인을 기록하며, 자동 테스트의 외부 연결 제한을 봇 차단이라는 확정 원인으로 표현하지 않는다.
+
+## #42 재오픈 대응 — 공개 oEmbed의 작성자 식별 정보
+
+기존 사용자 API와 작성자 아카이브 보호와 별개로, WordPress의 공개 `/wp-json/oembed/1.0/embed`는 기본 응답에 게시물 작성자의 `author_name`, `author_url`을 넣는다. 작성자 표시명이 계정명과 같으면 사용자 목록을 차단한 뒤에도 이 공개 임베드 정보에서 계정명이 나타날 수 있다.
+
+WordPress의 실제 `get_oembed_response_data()`와 REST 컨트롤러가 공통으로 사용하는 `oembed_response_data` 필터에서 두 작성자 식별 필드를 제거했다. 본 사이트 콘텐츠의 공개 임베드 메타데이터를 만드는 경로에 적용하며, 로그인 여부에 따라 결과를 달리하지 않아 로그인한 편집자가 생성한 공개 응답이 캐시·공유되어도 작성자 정보가 섞이지 않는다.
+
+제목, HTML 임베드 코드, 이미지 주소·크기, 제공자 정보와 프레임 크기는 유지한다. 기존 비공개·미발행 콘텐츠의 oEmbed 404 정책과 인증한 편집자의 `/wp/v2/users/me` 사용자 식별 정보·권한도 그대로 유지한다. Vimeo 등 외부 제공자에서 받은 oEmbed 응답이나 화면에 명시한 공개 영상 제작자 표시는 이 필터의 대상이 아니다.
+
+### TDD 및 실제 HTTP 확인
+
+임시 로컬 사용자·게시물·이미지로 먼저 다음 경로의 개인정보 제거 테스트를 추가했고, 구현 전에 6개 실패를 확인했다.
+
+- WordPress 네이티브 `get_oembed_response_data()`
+- 같은 사이트 URL의 `get_oembed_response_data_for_url()`
+- `/oembed/1.0/embed` REST 요청 처리
+- nginx를 거친 실제 비회원 HTTP JSON 응답
+- `?rest_route=/oembed/1.0/embed&format=xml` 실제 HTTP XML 응답
+- 편집자 로그인 상태에서 생성한 공개 oEmbed 응답
+
+구현 후 위 테스트와 기존 계정·세션·권한 테스트가 모두 통과했다. 실제 HTTP 응답은 200 상태와 제목·HTML·이미지를 유지하면서 작성자 식별 필드를 포함하지 않는다. 공개 XML도 정상 구조를 유지한다. 별도로 임시 게시물을 초안으로 전환해 편집자에게도 공개 oEmbed가 404를 반환함을 확인했다.
+
+```bash
+docker cp scripts/test-account-security.php stock-vod-wpcli-1:/tmp/test-account-security.php
+docker compose -f docker-compose.yml exec -T wpcli wp eval-file /tmp/test-account-security.php
+```
+
+테스트에 사용한 계정·게시물·업로드 이미지는 종료 시 제거했다. 계정명·비밀번호·원본 토큰은 테스트 출력과 문서에 포함하지 않았다. 에이전트 리뷰는 사용자 지시대로 생략했으며, 운영 배포와 Plane 상태 변경은 전체 백로그 통합 작업에서 진행한다.
+
+추가 공개 경로 검증 `scripts/verify-oembed-privacy.cjs`는 실제 공개 강의의 REST·쿼리 경로와 JSON·XML 네 가지 조합을 대상으로 작성자 필드 비노출과 임베드 제목·HTML·썸네일 보존을 확인한다. 운영 v0.2.18에서 네 가지 실패를 먼저 확인했고 수정된 로컬 환경에서는 네 가지 모두 통과했다. 응답 원문이나 작성자 식별 값은 출력하지 않는다.

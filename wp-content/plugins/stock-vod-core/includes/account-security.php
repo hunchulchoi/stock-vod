@@ -10,6 +10,12 @@ add_filter( 'rest_pre_dispatch', function ( $result, $server, $request ) {
 	return $result;
 }, 10, 3 );
 
+/** Own-site oEmbed responses are public metadata and can be shared across login states. */
+add_filter( 'oembed_response_data', function ( array $data ): array {
+	unset( $data['author_name'], $data['author_url'] );
+	return $data;
+}, PHP_INT_MAX );
+
 add_filter( 'wp_sitemaps_add_provider', function ( $provider, $name ) {
 	return 'users' === $name ? false : $provider;
 }, 10, 2 );
