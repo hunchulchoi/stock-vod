@@ -83,10 +83,13 @@ grep -q '무료 강의 보기' <<< "$HTML" && ok "CTA 무료 강의 보기" || b
 grep -q '무료 PDF 받기\|PDF' <<< "$HTML" && ok "CTA 무료 PDF" || bad "PDF CTA 없음"
 grep -q 'href="#sv-courses"' <<< "$HTML" && grep -q 'id="sv-courses"' <<< "$HTML" \
   && ok "앵커 연결 (#sv-courses)" || bad "앵커 미연결"
-# 비로그인 → 가입 유도, 로그인 → 다운로드 (게이트 로직 존재 확인)
-grep -q 'my-account' <<< "$HTML" && ok "비로그인 가입 유도 링크" || bad "가입 유도 없음"
+# 비로그인 → 가입 유도(히어로 내부 CTA), 로그인 → 다운로드 (분기를 PHP 레벨에서 직접 검증)
+HERO=$(python3 -c "import re,sys; m=re.search(r'<section class=\"sv-hero\".*?</section>', sys.stdin.read(), re.S); print(m.group(0) if m else '')" <<< "$HTML")
+grep -q 'my-account' <<< "$HERO" && ok "비로그인 가입 유도 링크(히어로)" || bad "히어로 가입 유도 없음"
 wp option get sv_lead_pdf_url 2>/dev/null | grep -q 'http' \
   && ok "PDF 자산 등록 (sv_lead_pdf_url)" || bad "PDF 자산 미등록"
+wp eval 'wp_set_current_user(1); echo sv_pdf_cta();' 2>/dev/null | grep -q 'download>무료 PDF' \
+  && ok "로그인 시 다운로드 CTA" || bad "로그인 다운로드 분기 없음"
 grep -q 'sv-hero' <<< "$CSS" && ok "히어로 스타일" || bad "히어로 CSS 없음"
 grep -q 'sv-btn--primary' <<< "$HTML" && ok "Primary 버튼 컴포넌트" || bad "버튼 컴포넌트 없음"
 

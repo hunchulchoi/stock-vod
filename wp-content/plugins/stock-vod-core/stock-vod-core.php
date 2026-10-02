@@ -256,9 +256,13 @@ add_shortcode( 'sv_free_courses', 'sv_render_free_courses' );
 
 function sv_pdf_cta(): string {
 	$pdf_url = get_option( 'sv_lead_pdf_url' );
-	if ( is_user_logged_in() && $pdf_url ) {
-		return '<a class="sv-btn sv-btn--primary" href="' . esc_url( $pdf_url ) . '" download>무료 PDF 다운로드</a>'
-			. '<p class="sv-hero__note">가입 감사합니다 — 버튼을 눌러 PDF를 받으세요.</p>';
+	if ( is_user_logged_in() ) {
+		if ( $pdf_url ) {
+			return '<a class="sv-btn sv-btn--primary" href="' . esc_url( $pdf_url ) . '" download>무료 PDF 다운로드</a>'
+				. '<p class="sv-hero__note">가입 감사합니다 — 버튼을 눌러 PDF를 받으세요.</p>';
+		}
+		// 로그인 회원이지만 자료 미등록 — 가입 화면으로 보내지 않고 상태를 안내
+		return '<p class="sv-hero__note">무료 PDF 자료를 준비 중입니다. 등록되면 이곳에서 바로 다운로드할 수 있습니다.</p>';
 	}
 	return '<a class="sv-btn sv-btn--primary" href="' . esc_url( home_url( '/my-account/' ) ) . '">가입하고 무료 PDF 받기</a>'
 		. '<p class="sv-hero__note">가입 후 이 페이지에서 바로 다운로드할 수 있습니다.</p>';

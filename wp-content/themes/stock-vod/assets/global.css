@@ -316,7 +316,7 @@ body.sv-has-bottom-bar {
 	max-width: 960px;
 	text-align: center;
 	background:
-		radial-gradient(ellipse 60% 50% at 50% 0%, rgba(37, 99, 235, .18), transparent),
+		radial-gradient(ellipse 60% 50% at 50% 0%, color-mix(in srgb, var(--sv-primary) 18%, transparent), transparent),
 		var(--sv-surface);
 	border: 1px solid var(--sv-border);
 	border-radius: var(--sv-radius-card);
