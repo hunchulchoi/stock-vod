@@ -47,6 +47,13 @@ class TestFaviconAndTheme(unittest.TestCase):
         self.assertIn(".sv-theme-toggle", content)
         self.assertIn("--sv-background: #F8FAFC", content)
 
+    def test_favicon_multi_formats_exist(self):
+        assets = THEME_DIR / "assets"
+        self.assertTrue((assets / "favicon.svg").exists(), "favicon.svg must exist")
+        self.assertTrue((assets / "favicon.png").exists(), "favicon.png (512x512) must exist")
+        self.assertTrue((assets / "favicon.ico").exists(), "favicon.ico must exist")
+        self.assertTrue((assets / "favicon-32x32.png").exists(), "favicon-32x32.png must exist")
+
     def test_live_site_favicon_and_toggle(self):
         try:
             req = urllib.request.Request("http://127.0.0.1:8080/", headers={"Host": "localhost:8080"})
@@ -55,8 +62,20 @@ class TestFaviconAndTheme(unittest.TestCase):
                 self.assertIn('rel="icon"', html)
                 self.assertIn('sv-theme-toggle', html)
                 self.assertIn('favicon.svg', html)
+                self.assertIn('sizes="32x32"', html, "WordPress core site_icon 32x32 must be rendered")
+        except Exception as e:
+            self.skipTest(f"Live server not reachable: {e}")
+
+    def test_root_favicon_ico_reachable(self):
+        try:
+            req = urllib.request.Request("http://127.0.0.1:8080/favicon.ico", headers={"Host": "localhost:8080"})
+            with urllib.request.urlopen(req, timeout=5) as response:
+                self.assertEqual(response.status, 200)
+                content_type = response.headers.get("Content-Type", "")
+                self.assertTrue("icon" in content_type or "image" in content_type)
         except Exception as e:
             self.skipTest(f"Live server not reachable: {e}")
 
 if __name__ == "__main__":
     unittest.main()
+

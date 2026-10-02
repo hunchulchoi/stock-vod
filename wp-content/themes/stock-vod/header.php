@@ -14,6 +14,7 @@ $chart = get_page_by_path( 'system-chart' );
 <meta charset="<?php bloginfo( 'charset' ); ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="<?php echo esc_url( get_stylesheet_directory_uri() . '/assets/favicon.svg' ); ?>">
+<link rel="alternate icon" href="<?php echo esc_url( get_stylesheet_directory_uri() . '/assets/favicon.ico' ); ?>">
 <script>
 (function() {
 	var saved = localStorage.getItem('sv_theme');

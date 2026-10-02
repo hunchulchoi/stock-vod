@@ -128,10 +128,7 @@ add_filter( 'gettext_tutor', function ( $translated, $text ) {
 	return $labels[ $text ] ?? $translated;
 }, 10, 2 );
 
-add_action( 'tutor_course/archive/before_loop', function () {
-	if ( ! is_post_type_archive( 'courses' ) ) { return; }
-	echo '<div class="sv-section-head"><div><p class="sv-section-head__eyebrow">나에게 맞는 속도로</p><h1 class="sv-section-head__title">투자 강의</h1><p class="sv-section-head__desc">차트 기초부터 실전 전략까지, 필요한 공부를 찾아보세요.</p></div></div>';
-} );
+require_once get_stylesheet_directory() . '/includes/backlog-ux.php';
 
 /** Theme-owned editorial illustrations are placeholders, not book-cover claims. */
 function sv_demo_course_visual( int $post_id ): string {
@@ -194,3 +191,51 @@ add_filter( 'ngettext_woocommerce', function ( $translated, $single ) {
 	];
 	return $labels[ $single ] ?? $translated;
 }, 10, 2 );
+
+/**
+ * Automatically register the stock-vod Site Icon in WordPress core if not configured.
+ */
+function sv_ensure_core_site_icon(): void {
+	if ( (int) get_option( 'site_icon' ) > 0 ) {
+		return;
+	}
+	$icon_file = get_stylesheet_directory() . '/assets/favicon.png';
+	if ( ! file_exists( $icon_file ) ) {
+		return;
+	}
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+	require_once ABSPATH . 'wp-admin/includes/file.php';
+	require_once ABSPATH . 'wp-admin/includes/media.php';
+
+	$upload = wp_upload_bits( 'stock-vod-site-icon.png', null, (string) file_get_contents( $icon_file ) );
+	if ( ! empty( $upload['error'] ) ) {
+		return;
+	}
+
+	$attachment = [
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'Stock VOD Site Icon',
+		'post_content'   => '',
+		'post_status'    => 'inherit',
+	];
+	$attach_id = wp_insert_attachment( $attachment, $upload['file'] );
+	if ( ! is_wp_error( $attach_id ) && $attach_id ) {
+		$attach_data = wp_generate_attachment_metadata( $attach_id, $upload['file'] );
+		wp_update_attachment_metadata( $attach_id, $attach_data );
+		update_option( 'site_icon', $attach_id );
+	}
+}
+add_action( 'init', 'sv_ensure_core_site_icon' );
+
+/**
+ * Fallback site icon links for front, login and admin pages.
+ */
+add_action( 'wp_head', function () {
+	if ( ! function_exists( 'has_site_icon' ) || ! has_site_icon() ) {
+		$uri = esc_url( get_stylesheet_directory_uri() );
+		echo '<link rel="icon" type="image/svg+xml" href="' . $uri . '/assets/favicon.svg">' . "\n";
+		echo '<link rel="alternate icon" href="' . $uri . '/assets/favicon.ico">' . "\n";
+		echo '<link rel="apple-touch-icon" href="' . $uri . '/assets/favicon.png">' . "\n";
+	}
+}, 1 );
+

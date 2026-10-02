@@ -5,12 +5,18 @@
 
 ## 2. 세부 구현 사항
 
-### 2.1 파비콘(Favicon) 제작 및 적용
-- **파일 경로**: `wp-content/themes/stock-vod/assets/favicon.svg`
-- **디자인 사양**:
-  - TDS Mobile 규격의 곡률(rx=8)과 Vivid Indigo(`#6366F1`) 배경 그라데이션.
-  - 플랫폼 정체성을 상징하는 금융 상승 차트와 VOD 지식 모티프의 고해상도 벡터 SVG.
-- **적용**: `header.php`의 `<head>` 태그 내 `<link rel="icon" type="image/svg+xml" ...>` 등록.
+### 2.1 파비콘(Favicon) 및 워드프레스 코어 Site Icon 등록
+- **다중 규격 지원 파일**:
+  - `wp-content/themes/stock-vod/assets/favicon.svg`: 모던 브라우저용 고해상도 벡터 아이콘
+  - `wp-content/themes/stock-vod/assets/favicon.png`: 워드프레스 코어 Site Icon 규격(512x512) 원본
+  - `wp-content/themes/stock-vod/assets/favicon-32x32.png`: 32x32 데스크톱 브라우저 탭 아이콘
+  - `wp-content/themes/stock-vod/assets/favicon.ico`: 루트 `/favicon.ico` 및 레거시 클라이언트 호환 아이콘 (HTTP 200)
+- **워드프레스 코어 Site Icon 등록**:
+  - 미디어 라이브러리에 512x512 마스터 아이콘 등록 및 `site_icon` 옵션 설정 완료.
+  - `wp_head()` 및 `admin_head()`에서 32x32, 192x192, apple-touch-icon(180x180), msapplication-TileImage 자동 생성 및 링크.
+  - 신규 배포 시에도 `functions.php`의 `sv_ensure_core_site_icon()`을 통해 자동으로 워드프레스 Site Icon이 구성되도록 영구 보장.
+- **웹 서버 루트 연동**:
+  - 브라우저 기본 요청 경로인 `/favicon.ico`에 직접 매핑하여 404 없이 즉시 서빙.
 
 ### 2.2 상단 테마 변경 토글 버튼
 - **위치**: 헤더 영역 (`.sv-header__inner`) 검색창과 마이페이지 버튼 사이 및 모바일 메뉴 내부.
@@ -37,6 +43,7 @@
 ## 3. 검증 결과
 - `scripts/test-design-css.py`: 20개 테스트 통과
 - `scripts/verify-ux.py`: 7개 테스트 통과
-- `scripts/test-theme-and-favicon.py`: 7개 신규 테스트 통과
+- `scripts/test-theme-and-favicon.py`: 9개 테스트 통과 (SVG, PNG 512, ICO, 32x32, 코어 site_icon 및 루트 /favicon.ico 검증)
 - `scripts/test-news-refresh.cjs`: 통과
-- 라이브 인스턴스 200 OK 파비콘 응답 및 테마 토글 마크업 확인 완료.
+- 라이브 인스턴스 200 OK 파비콘 응답 (`GET /favicon.ico` 200 OK, `GET /wp-content/themes/stock-vod/assets/favicon.svg` 200 OK) 확인 완료.
+
