@@ -42,6 +42,15 @@ CART_ID=$(wp option get woocommerce_cart_page_id)
 [ -n "$CHECKOUT_ID" ] && wp post update "$CHECKOUT_ID" --post_content='[woocommerce_checkout]'
 [ -n "$CART_ID" ]     && wp post update "$CART_ID"     --post_content='[woocommerce_cart]'
 
+echo "== 정적 프론트 페이지 =="
+if ! wp post list --post_type=page --name=home --format=ids | grep -q .; then
+  HOME_ID=$(wp post create --post_type=page --post_title='홈' --post_name=home --post_status=publish --porcelain)
+else
+  HOME_ID=$(wp post list --post_type=page --name=home --format=ids | head -1)
+fi
+wp option update show_on_front page
+wp option update page_on_front "$HOME_ID"
+
 echo
 echo "== 검증 =="
 ./scripts/verify-env.sh
