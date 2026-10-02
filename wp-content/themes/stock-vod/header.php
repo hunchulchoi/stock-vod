@@ -35,6 +35,10 @@ $chart = get_page_by_path( 'system-chart' );
 				<input type="hidden" name="sv_catalog" value="1">
 				<button class="sv-btn sv-btn--primary" type="submit">검색</button>
 			</div>
+			<div class="sv-search-hints" id="sv-search-hints" hidden>
+				<p id="sv-search-status" role="status" aria-live="polite"></p>
+				<ul id="sv-search-suggestions" role="listbox" aria-label="추천 강의·전자책"></ul>
+			</div>
 		</form>
 		<a class="sv-btn sv-btn--secondary sv-header__account" href="<?php echo esc_url( $account ); ?>"><?php echo is_user_logged_in() ? '마이페이지' : '로그인'; ?></a>
 		<details class="sv-header__mobile-menu">

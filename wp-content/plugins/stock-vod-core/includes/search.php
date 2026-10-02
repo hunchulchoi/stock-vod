@@ -121,3 +121,36 @@ function sv_configure_catalog_search(): void {
  update_option( 'sv_catalog_search_setup_version', '2' );
 }
 add_action( 'init', 'sv_configure_catalog_search', 30 );
+
+/** Stateless, public catalog hints; no lesson text or account data is returned. */
+function sv_catalog_search_suggestions( WP_REST_Request $request ): WP_REST_Response {
+	$term = trim( sanitize_text_field( (string) $request->get_param( 'term' ) ) );
+	if ( mb_strlen( $term ) < 2 || mb_strlen( $term ) > 60 ) { return new WP_REST_Response( [ 'items' => [] ] ); }
+	$args = [ 's' => $term, 'post_type' => [ 'courses', 'product' ], 'post_status' => 'publish', 'has_password' => false, 'posts_per_page' => 6, 'ignore_sticky_posts' => true ];
+	if ( taxonomy_exists( 'product_visibility' ) ) {
+		$args['tax_query'] = [ [ 'taxonomy' => 'product_visibility', 'field' => 'slug', 'terms' => [ 'exclude-from-search' ], 'operator' => 'NOT IN' ] ];
+	}
+	$query = new WP_Query( $args );
+	if ( function_exists( 'relevanssi_do_query' ) ) { relevanssi_do_query( $query ); }
+	$items = [];
+	foreach ( $query->posts as $post ) {
+		if ( ! sv_catalog_post_is_public( (int) $post->ID ) ) { continue; }
+		$items[] = [
+			'id' => (int) $post->ID,
+			'title' => html_entity_decode( wp_strip_all_tags( get_the_title( $post ) ), ENT_QUOTES, 'UTF-8' ),
+			'type' => 'courses' === $post->post_type ? '강의' : '전자책',
+			'url' => esc_url_raw( get_permalink( $post ) ),
+		];
+		if ( count( $items ) >= 6 ) { break; }
+	}
+	$response = new WP_REST_Response( [ 'items' => $items ] );
+	// Visibility can change between keystrokes. Do not cache public hints in a CDN.
+	$response->header( 'Cache-Control', 'no-store' );
+	return $response;
+}
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'sv/v1', '/search-suggestions', [
+		'methods' => WP_REST_Server::READABLE, 'callback' => 'sv_catalog_search_suggestions', 'permission_callback' => '__return_true',
+		'args' => [ 'term' => [ 'type' => 'string', 'default' => '' ] ],
+	] );
+} );

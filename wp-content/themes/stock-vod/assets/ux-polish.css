@@ -181,3 +181,13 @@ body #primary.sv-search { width: 100%; margin: 32px 0 48px; padding: 0; border: 
  .sv-search__empty h2 { font-size: 20px; }
  .sv-search__catalog-links { margin-top: 24px; }
 }
+/* Korean catalog autocomplete, with the same surface and control tokens. */
+.sv-header__search { position: relative; }
+.sv-search-hints[hidden] { display: none; }
+.sv-search-hints { position: absolute; z-index: 100; top: calc(100% + 8px); left: 0; right: 0; min-width: 100%; background: #151c28; border: 1px solid #252d3d; border-radius: 12px; box-shadow: 0 12px 32px #0006; overflow: hidden; }
+.sv-search-hints p { margin: 0; padding: 12px 16px; color: #94a3b8; font-size: 14px; line-height: 1.5; }
+.sv-search-hints ul { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; }
+.sv-search-hints li { margin: 0; }
+.sv-search-hints a { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 12px 16px; color: #f8fafc; font-size: 16px; line-height: 1.5; text-decoration: none; overflow-wrap: anywhere; }
+.sv-search-hints a:hover, .sv-search-hints a[aria-selected="true"] { background: #1e293b; }
+.sv-search-hints__type { flex-shrink: 0; padding: 2px 6px; border-radius: 6px; background: #2563eb26; color: #93c5fd; font-size: 12px; }

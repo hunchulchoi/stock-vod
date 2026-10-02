@@ -6,7 +6,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'STOCK_VOD_VERSION', '0.2.6' );
+define( 'STOCK_VOD_VERSION', '0.2.7' );
 
 add_action( 'wp_enqueue_scripts', function () {
 	// Pretendard Variable (CDN)
@@ -39,6 +39,7 @@ add_action( 'wp_enqueue_scripts', function () {
 		'nonce'     => wp_create_nonce( 'wp_rest' ),
 		'loggedIn'  => is_user_logged_in(),
 	] );
+	wp_enqueue_script( 'stock-vod-search-autocomplete', get_stylesheet_directory_uri() . '/assets/search-autocomplete.js', [ 'stock-vod-global' ], STOCK_VOD_VERSION, true );
 }, 20 );
 
 /** Shared destinations use the real WooCommerce/Tutor pages, including custom slugs. */

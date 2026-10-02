@@ -56,7 +56,7 @@ async function browserChecks() {
    const page = await browser.newPage({viewport:{width,height:900}});
    await page.goto(base, {waitUntil:'domcontentloaded'});
    const form = page.getByRole('search', {name:'강의·전자책 검색'});
-   const input = form.getByRole('searchbox', {name:'검색어'});
+   const input = form.getByLabel('검색어', {exact:true});
    assert.equal(await form.isVisible(), true, `${width}: search always visible`);
    assert.equal(await form.getAttribute('method'), 'get');
    assert.equal(new URL(await form.getAttribute('action')).pathname, '/');
