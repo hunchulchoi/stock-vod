@@ -43,8 +43,14 @@ function sv_ticker_symbols(): array {
 function sv_fetch_quotes(): array {
 	$cached = get_transient( 'sv_ticker_quotes' );
 	if ( is_array( $cached ) ) {
-		return $cached;
+		return $cached;    // 빈 배열도 캐시됨 — 장애 중 외부 호출 반복 방지
 	}
+	// 단일 실행 잠금: 캐시 만료 시 동시 요청의 중복 외부 호출 방지
+	if ( get_transient( 'sv_ticker_lock' ) ) {
+		return [];
+	}
+	set_transient( 'sv_ticker_lock', 1, 15 );
+
 	$quotes = [];
 	foreach ( sv_ticker_symbols() as $s ) {
 		$url      = 'https://query1.finance.yahoo.com/v8/finance/chart/' . rawurlencode( $s['symbol'] ) . '?range=2d&interval=1d';
@@ -69,16 +75,20 @@ function sv_fetch_quotes(): array {
 			'changePct' => round( $pct, 2 ),
 		];
 	}
-	if ( $quotes ) {
-		set_transient( 'sv_ticker_quotes', $quotes, 60 );
-	}
+	delete_transient( 'sv_ticker_lock' );
+	// 성공 60초 / 전체 실패 20초 캐시
+	set_transient( 'sv_ticker_quotes', $quotes, $quotes ? 60 : 20 );
 	return $quotes;
 }
 
 add_action( 'rest_api_init', function () {
 	register_rest_route( 'sv/v1', '/ticker', [
 		'methods'             => 'GET',
-		'callback'            => fn() => rest_ensure_response( sv_fetch_quotes() ),
+		'callback'            => fn() => rest_ensure_response( [
+			'fetchedAt' => time(),
+			'delayed'   => true,   // 지연 시세임을 명시 (무료 데이터)
+			'items'     => sv_fetch_quotes(),
+		] ),
 		'permission_callback' => '__return_true',
 	] );
 } );
@@ -105,12 +115,10 @@ function sv_render_tick_item( array $q ): string {
 function sv_render_ticker(): string {
 	$items  = implode( '', array_map( 'sv_render_tick_item', sv_fetch_quotes() ) );
 	$failed = '' === $items ? ' sv-ticker--failed' : '';
-	return '<div class="sv-ticker' . $failed . '" role="region" aria-label="실시간 증시 전광판">'
+	return '<div class="sv-ticker' . $failed . '" role="region" aria-label="증시 전광판 (지연 시세)">'
 		. '<div class="sv-ticker__fallback" role="status">증시 정보를 불러오지 못했습니다. '
 		. '<button type="button" class="sv-ticker__retry" onclick="location.reload()">다시 시도</button></div>'
-		. '<div class="sv-ticker__track" aria-hidden="' . ( '' === $items ? 'true' : 'false' ) . '">'
-		. $items . $items   // 무한 롤링용 동일 내용 2회 반복
-		. '</div>'
+		. '<div class="sv-ticker__track">' . $items . $items . '</div>'   // 무한 롤링용 2회 반복
 		. '<button type="button" class="sv-ticker__pause" aria-label="전광판 일시정지" aria-pressed="false">⏸</button>'
 		. '</div>';
 }

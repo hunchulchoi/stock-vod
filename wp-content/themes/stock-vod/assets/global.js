@@ -1,7 +1,7 @@
 /**
  * Stock VOD 글로벌 스크립트
  * - 고정 하단 바(.sv-bottom-bar) 존재 시 본문 여백 자동 확보 (DESIGN.md §4)
- * - 증시 전광판: 60초 주기 REST 갱신, 변동 시 플래시, 일시정지 토글
+ * - 증시 전광판: REST 갱신·항목 재구성·변동 플래시·일시정지·마퀴 폭 정규화
  */
 document.addEventListener( 'DOMContentLoaded', () => {
 	if ( document.querySelector( '.sv-bottom-bar' ) ) {
@@ -9,7 +9,10 @@ document.addEventListener( 'DOMContentLoaded', () => {
 	}
 
 	document.querySelectorAll( '.sv-ticker' ).forEach( ( ticker ) => {
+		const track = ticker.querySelector( '.sv-ticker__track' );
 		const pauseBtn = ticker.querySelector( '.sv-ticker__pause' );
+		const lastPrices = {};
+
 		if ( pauseBtn ) {
 			pauseBtn.addEventListener( 'click', () => {
 				const paused = ticker.classList.toggle( 'sv-ticker--paused' );
@@ -18,39 +21,55 @@ document.addEventListener( 'DOMContentLoaded', () => {
 			} );
 		}
 
-		// 60초 주기 갱신 — 서버는 60초 transient 캐시로 보호됨
-		setInterval( async () => {
-			try {
-				const res = await fetch( '/wp-json/sv/v1/ticker' );
-				if ( ! res.ok ) throw new Error( res.status );
-				const quotes = await res.json();
-				if ( ! quotes.length ) throw new Error( 'empty' );
-				ticker.classList.remove( 'sv-ticker--failed' );
+		const renderItem = ( q ) => {
+			const dir = q.changePct > 0 ? 'rise' : ( q.changePct < 0 ? 'fall' : 'flat' );
+			const arrow = dir === 'rise' ? '▲' : ( dir === 'fall' ? '▼' : '' );
+			const sign = q.changePct > 0 ? '+' : '';
+			const price = Number( q.price ).toLocaleString( 'ko-KR', { minimumFractionDigits: 2 } );
+			const prev = lastPrices[ q.symbol ];
+			const flash = ( prev !== undefined && prev !== q.price )
+				? ( dir === 'fall' ? ' sv-tick--flash-down' : ' sv-tick--flash-up' ) : '';
+			lastPrices[ q.symbol ] = q.price;
+			const esc = ( s ) => String( s ).replace( /[&<>"']/g, ( c ) => ( {
+				'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+			}[ c ] ) );
+			return `<span class="sv-tick sv-tick--${ dir }${ flash }" data-symbol="${ esc( q.symbol ) }">`
+				+ `<span class="sv-tick__name">${ esc( q.label ) }</span> `
+				+ `<span class="sv-tick__price sv-num">${ price }</span> `
+				+ `<span class="sv-tick__chg sv-num">${ arrow } ${ sign }${ q.changePct.toFixed( 2 ) }%</span></span>`;
+		};
 
-				quotes.forEach( ( q ) => {
-					ticker.querySelectorAll( `[data-symbol="${ CSS.escape( q.symbol ) }"]` )
-						.forEach( ( el ) => {
-							const dir = q.changePct > 0 ? 'rise' : ( q.changePct < 0 ? 'fall' : 'flat' );
-							const arrow = dir === 'rise' ? '▲' : ( dir === 'fall' ? '▼' : '' );
-							const sign = q.changePct > 0 ? '+' : '';
-							const priceEl = el.querySelector( '.sv-tick__price' );
-							const chgEl = el.querySelector( '.sv-tick__chg' );
-							const newPrice = Number( q.price ).toLocaleString( 'ko-KR', { minimumFractionDigits: 2 } );
-							const newChg = `${ arrow } ${ sign }${ q.changePct.toFixed( 2 ) }%`;
-							if ( priceEl.textContent !== newPrice ) {
-								priceEl.textContent = newPrice;
-								el.classList.remove( 'sv-tick--flash-up', 'sv-tick--flash-down' );
-								void el.offsetWidth; // 애니메이션 재시작
-								el.classList.add( dir === 'fall' ? 'sv-tick--flash-down' : 'sv-tick--flash-up' );
-							}
-							chgEl.textContent = newChg;
-							el.classList.remove( 'sv-tick--rise', 'sv-tick--fall', 'sv-tick--flat' );
-							el.classList.add( `sv-tick--${ dir }` );
-						} );
-				} );
+		// 한 세트가 컨테이너의 2배 이상 되도록 복사본 수를 조정 — -50% 루프 정합성
+		const normalizeCopies = ( setHtml ) => {
+			track.innerHTML = setHtml + setHtml;
+			const setWidth = track.scrollWidth / 2;
+			if ( setWidth <= 0 ) return;
+			let copies = Math.max( 2, Math.ceil( ( ticker.clientWidth * 2 ) / setWidth ) );
+			if ( copies % 2 ) copies += 1;   // -50% 경계 정합을 위해 짝수 유지
+			track.innerHTML = setHtml.repeat( copies );
+		};
+
+		const refresh = async () => {
+			try {
+				const api = ( window.svSettings && window.svSettings.tickerApi ) || '/wp-json/sv/v1/ticker';
+				const res = await fetch( api );
+				if ( ! res.ok ) throw new Error( res.status );
+				const body = await res.json();
+				const items = Array.isArray( body ) ? body : ( body.items || [] );
+				if ( ! items.length ) throw new Error( 'empty' );
+				ticker.classList.remove( 'sv-ticker--failed' );
+				normalizeCopies( items.map( renderItem ).join( '' ) );
 			} catch ( e ) {
 				ticker.classList.add( 'sv-ticker--failed' );
 			}
-		}, 60000 );
+		};
+
+		// 초기 렌더 후 폭 정규화(서버 마크업 2회 반복 기준) + 60초 주기 갱신
+		if ( track && track.children.length ) {
+			const half = Math.ceil( track.children.length / 2 );
+			const setHtml = [ ...track.children ].slice( 0, half ).map( ( c ) => c.outerHTML ).join( '' );
+			normalizeCopies( setHtml );
+		}
+		setInterval( refresh, 60000 );
 	} );
 } );

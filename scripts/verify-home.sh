@@ -41,9 +41,11 @@ grep -q 'sv-ticker' <<< "$CSS" && grep -qE '@keyframes.*tick|animation' <<< "$CS
 grep -qi 'paused\|sv-ticker__pause' <<< "$CSS$HTML" \
   && ok "일시정지 조작/호버 정지" || bad "일시정지 없음 (DESIGN.md §7)"
 JS=$(curl -s "$BASE_URL/wp-content/themes/stock-vod/assets/global.js" || true)
-grep -q 'sv/v1/ticker' <<< "$JS" && ok "갱신용 REST 호출" || bad "REST 갱신 없음"
-curl -sf "$BASE_URL/wp-json/sv/v1/ticker" | grep -q 'symbol' \
-  && ok "REST /sv/v1/ticker 응답" || bad "REST /sv/v1/ticker 실패"
+grep -q 'tickerApi\|sv/v1/ticker' <<< "$JS" && ok "갱신용 REST 호출" || bad "REST 갱신 없음"
+# 지연 시세 명시 + 항목 수 ≥6 (JSON 구조 검증)
+TICKER_JSON=$(curl -sf "$BASE_URL/wp-json/sv/v1/ticker" || true)
+python3 -c "import json,sys; d=json.loads(sys.stdin.read()); items=d.get('items',[]); sys.exit(0 if (len(items)>=6 and d.get('delayed')) else 1)" <<< "$TICKER_JSON" \
+  && ok "REST /sv/v1/ticker: 항목≥6 + 지연 시세 표기" || bad "REST 응답 부족: $TICKER_JSON"
 
 echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL PASS"; else echo "FAILURES FOUND"; exit 1; fi

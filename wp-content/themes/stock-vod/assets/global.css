@@ -74,14 +74,13 @@ a:hover { color: var(--sv-primary); }
 .sv-ticker__track {
 	display: inline-flex;
 	align-items: center;
-	gap: 32px;
 	white-space: nowrap;
-	padding-left: 16px;
 	animation: sv-tick-scroll 40s linear infinite;
 	will-change: transform;
 }
+.sv-tick { margin-right: 32px; }   /* gap 대신 아이템 margin — 반복 경계 정합성 */
 @keyframes sv-tick-scroll {
-	to { transform: translateX(-50%); }   /* 내용 2회 반복 전제 */
+	to { transform: translateX(-50%); }   /* 동일 세트 짝수 반복 전제 (JS가 폭 정규화) */
 }
 .sv-ticker:hover .sv-ticker__track,
 .sv-ticker--paused .sv-ticker__track {
@@ -106,14 +105,13 @@ a:hover { color: var(--sv-primary); }
 
 .sv-ticker__pause {
 	position: absolute;
-	right: 8px;
-	height: 28px;
-	min-width: 28px;
-	border: 1px solid var(--sv-border);
-	border-radius: var(--sv-radius-btn);
-	background: var(--sv-surface);
+	top: 0; right: 0; bottom: 0;
+	min-width: 44px;   /* 최소 터치 영역 44px (§3.3) */
+	border: none;
+	border-left: 1px solid var(--sv-border);
+	background: var(--sv-background);
 	color: var(--sv-text-secondary);
-	font-size: 11px;
+	font-size: 12px;
 	cursor: pointer;
 }
 
