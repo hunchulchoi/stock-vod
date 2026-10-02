@@ -73,12 +73,20 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		setInterval( refresh, 60000 );
 	} );
 
-	// 외부 위젯(.sv-widget) 공통 실패 감지: 8초 내 iframe 미생성 시 폴백 표시
+	// 외부 위젯(.sv-widget) 공통 실패 감지
+	// - 8초 내 iframe 미생성 → 폴백 표시
+	// - 지연 생성된 iframe은 MutationObserver로 감지해 폴백 해제(복구)
+	// - iframe 로드 error 이벤트도 실패로 처리
 	document.querySelectorAll( '.sv-widget' ).forEach( ( w ) => {
-		setTimeout( () => {
-			if ( ! w.querySelector( 'iframe' ) ) {
-				w.classList.add( 'sv-widget--failed' );
+		const sync = () => {
+			const ifr = w.querySelector( 'iframe' );
+			w.classList.toggle( 'sv-widget--failed', ! ifr );
+			if ( ifr && ! ifr.dataset.svWatched ) {
+				ifr.dataset.svWatched = '1';
+				ifr.addEventListener( 'error', () => w.classList.add( 'sv-widget--failed' ) );
 			}
-		}, 8000 );
+		};
+		setTimeout( sync, 8000 );
+		new MutationObserver( sync ).observe( w, { childList: true, subtree: true } );
 	} );
 } );
