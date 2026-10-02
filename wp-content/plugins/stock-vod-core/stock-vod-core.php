@@ -23,6 +23,58 @@ add_filter( 'woocommerce_checkout_fields', function ( array $fields ): array {
 add_filter( 'woocommerce_cart_needs_shipping_address', '__return_false' );
 
 /* ==========================================================================
+ * TASK-0502: PDF 전자책 — 결제 완료 즉시 다운로드 + 마이페이지 보관함
+ * WooCommerce downloadable 상품 사용. 파일은 woocommerce_uploads(보호 디렉터리),
+ * nginx에서 직접 접근 차단 → 인증된 다운로드 링크만 유효.
+ * ========================================================================== */
+
+// 마이페이지 메뉴에 '전자책 보관함' 추가
+add_filter( 'woocommerce_account_menu_items', function ( array $items ): array {
+	$out = [];
+	foreach ( $items as $key => $label ) {
+		$out[ $key ] = $label;
+		if ( 'downloads' === $key ) {
+			$out['ebook-library'] = '전자책 보관함';
+		}
+	}
+	return $out;
+} );
+
+add_action( 'init', function () {
+	add_rewrite_endpoint( 'ebook-library', EP_ROOT | EP_PAGES );
+} );
+
+add_action( 'woocommerce_account_ebook-library_endpoint', function () {
+	echo do_shortcode( '[sv_ebook_library]' );
+} );
+
+/** 보관함 카드: 다운로드 잔여 횟수·만료·버튼 (DESIGN.md §6.6) */
+function sv_render_ebook_library(): string {
+	if ( ! is_user_logged_in() ) {
+		return '<section class="sv-library"><p class="sv-card__meta">로그인 후 전자책 보관함을 이용할 수 있습니다.</p>'
+			. '<a class="sv-btn sv-btn--primary" href="' . esc_url( wp_login_url() ) . '">로그인</a></section>';
+	}
+	$downloads = wc_get_customer_available_downloads( get_current_user_id() );
+	if ( ! $downloads ) {
+		return '<section class="sv-library"><p class="sv-card__meta">보관함이 비어 있습니다. 전자책을 구매하면 여기에 표시됩니다.</p>'
+			. '<a class="sv-btn sv-btn--primary" href="' . esc_url( wc_get_page_permalink( 'shop' ) ) . '">전자책 둘러보기</a></section>';
+	}
+	$out = '<section class="sv-library"><ul class="sv-library__list">';
+	foreach ( $downloads as $d ) {
+		$remain  = $d['downloads_remaining'] !== '' ? '잔여 ' . $d['downloads_remaining'] . '회' : '무제한';
+		$expires = $d['access_expires'] ? ' · 만료 ' . wp_date( 'Y-m-d', strtotime( $d['access_expires'] ) ) : '';
+		$out    .= '<li class="sv-card sv-library__item">'
+			. '<span class="sv-card__title">' . esc_html( $d['product_name'] . ' — ' . $d['download_name'] ) . '</span>'
+			. '<span class="sv-card__meta sv-num">' . esc_html( $remain . $expires ) . '</span>'
+			. '<a class="sv-btn sv-btn--primary" href="' . esc_url( $d['download_url'] ) . '">다운로드</a>'
+			. '</li>';
+	}
+	return $out . '</ul></section>';
+}
+
+add_shortcode( 'sv_ebook_library', 'sv_render_ebook_library' );
+
+/* ==========================================================================
  * TASK-0301: 최상단 실시간 증시 전광판 (자체 티커 — 한국식 상승 적/하락 청)
  * ARCHTECT.md §4-1: KOSPI, KOSDAQ, NASDAQ, S&P 500, 미니 나스닥·항셍 선물
  * 데이터: Yahoo Finance chart API(지연 시세) 서버사이드 프록시 + 60초 캐시.

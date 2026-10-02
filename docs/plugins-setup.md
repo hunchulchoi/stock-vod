@@ -52,3 +52,11 @@ Woo: `shop`, `cart`, `checkout`, `my-account` / Tutor: `dashboard`, `student-reg
 - 설정: `maximum 1`, `logic logout_oldest` — 신규 로그인이 기존 세션을 만료시킴 (DESIGN.md §6.3의 "다른 기기에서 로그인되어 접속이 종료되었습니다" 흐름과 일치)
 - bootstrap.sh가 자동 설정, verify-shop.sh로 검증
 - 유의: 기존 세션 만료 시 사용자 안내 문구는 플러그인 기본값 사용 — 커스텀 문구 필요 시 별도 필터 추가
+
+## 전자책 다운로드·보관함 (TASK-0502)
+
+- WooCommerce downloadable+virtual 상품. 파일은 `uploads/woocommerce_uploads/` 보호 디렉터리 — nginx `deny all`로 직접 접근 차단, 인증 다운로드 링크(`?order=&email=&key=`)만 유효
+- 설정: `woocommerce_downloads_require_login=yes`, `woocommerce_downloads_grant_access_after_payment=yes`(결제 승인 즉시 권한)
+- 상품별 `download_limit`/`download_expiry` (데모: 5회·30일 — 정책 확정 필요)
+- 마이페이지 `전자책 보관함` 엔드포인트(`/my-account/ebook-library/`): 잔여 횟수·만료일·다운로드 버튼 (`[sv_ebook_library]`)
+- 데모: "실전 차트 분석 가이드" 상품 + demostudent 완료 주문 시드

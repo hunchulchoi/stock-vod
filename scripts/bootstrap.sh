@@ -28,6 +28,8 @@ wp theme activate stock-vod
 echo "== 플러그인 번들 =="
 wp plugin install woocommerce tutor loggedin --activate
 wp plugin activate stock-vod-core
+# 커스텀 엔드포인트(ebook-library) 반영을 위해 리라이트 규칙 갱신
+wp rewrite flush
 # TASK-0402: 동시 접속 세션 1개 강제 — 신규 로그인 시 기존 세션 만료(logout_oldest)
 wp loggedin settings set maximum 1
 wp loggedin settings set logic logout_oldest
@@ -37,6 +39,9 @@ wp option update sv_daily_limit 3
 echo "== WooCommerce 기본 세팅 (TASK-0203) =="
 wp option update woocommerce_currency KRW
 wp option update woocommerce_default_country KR
+# TASK-0502: 전자책 다운로드 — 로그인 필수 + 결제 즉시 권한
+wp option update woocommerce_downloads_require_login yes
+wp option update woocommerce_downloads_grant_access_after_payment yes
 wp option update woocommerce_ship_to_countries disabled
 wp option update woocommerce_enable_guest_checkout no
 

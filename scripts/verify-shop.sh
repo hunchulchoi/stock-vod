@@ -45,6 +45,27 @@ echo "== 배송 필드 전체 제거 =="
 SHIPKEYS=$(wp eval 'echo implode(",", array_keys(apply_filters("woocommerce_checkout_fields", array("shipping"=>array("shipping_address_1"=>1,"shipping_city"=>1,"shipping_postcode"=>1)))["shipping"]));' 2>/dev/null || echo "ERR")
 [ -z "$SHIPKEYS" ] && ok "shipping 필드 전체 제거" || bad "shipping 필드 잔존: $SHIPKEYS"
 
+echo "== TASK-0502 전자책 다운로드·보관함 =="
+[ "$(wp option get woocommerce_downloads_require_login)" = "yes" ] \
+  && ok "다운로드 로그인 필수" || bad "로그인 필수 미설정"
+[ "$(wp option get woocommerce_downloads_grant_access_after_payment)" = "yes" ] \
+  && ok "결제 후 즉시 권한 부여" || bad "즉시 권한 미설정"
+EB=$(wp eval 'echo count(get_posts(["post_type"=>"product","meta_key"=>"sv_demo_ebook","meta_value"=>"1"]));')
+[ "$EB" -ge 1 ] && ok "다운로드 상품 존재" || bad "전자책 상품 없음"
+DL=$(wp eval '
+$uid = (int) get_user_by("login","demostudent")->ID;
+$d = wc_get_customer_available_downloads( $uid );
+echo count( $d );' 2>/dev/null)
+[ "${DL:-0}" -ge 1 ] && ok "구매자 다운로드 권한 ${DL}건" || bad "다운로드 권한 없음"
+# 보호 디렉터리 직접 접근 차단 (nginx)
+PROT=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/wp-content/uploads/woocommerce_uploads/" || echo ERR)
+{ [ "$PROT" = "403" ] || [ "$PROT" = "404" ]; } && ok "보호 디렉터리 직접 접근 차단($PROT)" || bad "직접 접근 허용($PROT)"
+# 보관함 엔드포인트·메뉴
+wp eval 'echo isset( wc_get_account_menu_items()["ebook-library"] ) ? "menu-ok" : "BAD";' 2>/dev/null | grep -q menu-ok \
+  && ok "마이페이지 보관함 메뉴" || bad "보관함 메뉴 없음"
+CODE=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/my-account/ebook-library/" || echo 000)
+[ "$CODE" != "404" ] && ok "보관함 엔드포인트 존재($CODE)" || bad "엔드포인트 404"
+
 echo "== TASK-0402 중복 로그인 방지 (Loggedin) =="
 wp plugin is-active loggedin && ok "Loggedin 활성" || bad "Loggedin 비활성"
 [ "$(wp loggedin settings get maximum 2>/dev/null)" = "1" ] \
