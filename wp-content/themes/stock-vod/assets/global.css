@@ -12,16 +12,16 @@
 	--sv-text-primary: #F8FAFC;
 	--sv-text-secondary: #94A3B8;
 	--sv-text-muted: #64748B;
-	--sv-primary: #2563EB;
-	--sv-primary-hover: #3B82F6;
+	--sv-primary: #6366F1;
+	--sv-primary-hover: #818CF8;
 	--sv-rise: #F04452;
 	--sv-fall: #3182F6;
 	--sv-promotion: #F59E0B;
 
-	/* 라운드·간격 (§3.3) */
-	--sv-radius-card: 12px;
-	--sv-radius-btn: 8px;
-	--sv-radius-modal: 16px;
+	/* 라운드·간격 (§3.3 — TDS Mobile 규격 반영) */
+	--sv-radius-card: 16px;
+	--sv-radius-btn: 12px;
+	--sv-radius-modal: 20px;
 
 	/* 레이아웃 (§4) */
 	--sv-content-max: 1280px;
@@ -279,9 +279,11 @@ a:hover { color: var(--sv-primary); }
 	font-size: 16px;
 	line-height: 1.5;
 	cursor: pointer;
-	transition: background-color 200ms ease, border-color 200ms ease;
+	transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
 	border: 1px solid transparent;
 	text-decoration: none;
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
 }
 .sv-btn--primary {
 	background: var(--sv-primary);
@@ -298,27 +300,31 @@ a:hover { color: var(--sv-primary); }
 	color: var(--sv-text-primary);
 }
 .sv-btn--secondary:hover { background: var(--sv-surface-active); color: var(--sv-text-primary); }
-.sv-btn:active { border-color: var(--sv-primary-hover); }
+.sv-btn:active {
+	border-color: var(--sv-primary-hover);
+	transform: scale(0.98);
+}
 .sv-btn:disabled, .sv-btn[aria-disabled="true"] {
 	background: var(--sv-surface);
 	color: var(--sv-text-muted);
 	cursor: not-allowed;
+	transform: none;
 }
 
-/* 배지 */
+/* 배지 (TDS Mobile 배지 규격) */
 .sv-badge {
 	display: inline-flex;
 	align-items: center;
-	padding: 2px 8px;
-	border-radius: var(--sv-radius-btn);
+	padding: 3px 8px;
+	border-radius: 6px;
 	font-size: 12px;
-	font-weight: 500;
+	font-weight: 600;
 	line-height: 1.5;
 	background: var(--sv-surface-active);
 	color: var(--sv-text-secondary);
 }
-.sv-badge--free  { background: var(--sv-surface-active); color: var(--sv-text-secondary); }
-.sv-badge--promo { background: var(--sv-surface-active); color: var(--sv-promotion); }
+.sv-badge--free  { background: rgba(99, 102, 241, 0.16); color: var(--sv-primary-hover); }
+.sv-badge--promo { background: rgba(245, 158, 11, 0.16); color: var(--sv-promotion); }
 .sv-badge--rise  { color: var(--sv-rise); }
 .sv-badge--fall  { color: var(--sv-fall); }
 

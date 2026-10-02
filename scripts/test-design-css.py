@@ -17,8 +17,8 @@ TOKENS = {
     "background": "#0B0E14", "surface": "#151C28",
     "surface-active": "#1E293B", "border": "#252D3D",
     "text-primary": "#F8FAFC", "text-secondary": "#94A3B8",
-    "text-muted": "#64748B", "primary": "#2563EB",
-    "primary-hover": "#3B82F6", "rise": "#F04452",
+    "text-muted": "#64748B", "primary": "#6366F1",
+    "primary-hover": "#818CF8", "rise": "#F04452",
     "fall": "#3182F6", "promotion": "#F59E0B",
 }
 
@@ -139,7 +139,9 @@ class DesignCSS(unittest.TestCase):
             with self.subTest(token=name):
                 self.expect(":root", f"--sv-{name}", value)
         self.expect(":root", "--sv-content-max", "1280px")
-        self.expect(":root", "--sv-radius-card", "12px")
+        self.expect(":root", "--sv-radius-card", "16px")
+        self.expect(":root", "--sv-radius-btn", "12px")
+        self.expect(":root", "--sv-radius-modal", "20px")
         # A component or breakpoint must not silently redefine a palette token.
         for rule in self.rules:
             for name, value in TOKENS.items():

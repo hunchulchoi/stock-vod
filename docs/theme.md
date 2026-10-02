@@ -18,10 +18,10 @@
 | surface `#151C28` / active `#1E293B` | `--sv-surface`, `--sv-surface-active` |
 | border `#252D3D` | `--sv-border` |
 | text 3종 | `--sv-text-primary/secondary/muted` |
-| primary `#2563EB` / hover `#3B82F6` | `--sv-primary`, `--sv-primary-hover` |
+| primary `#6366F1` / hover `#818CF8` | `--sv-primary`, `--sv-primary-hover` (Vivid Indigo) |
 | rise `#F04452` / fall `#3182F6` | `--sv-rise`, `--sv-fall` |
 | promotion `#F59E0B` | `--sv-promotion` |
-| 라운드 12/8/16 | `--sv-radius-card/btn/modal` |
+| 라운드 16/12/20 (TDS Mobile 규격) | `--sv-radius-card/btn/modal` |
 | 콘텐츠 최대폭 1280px | `--sv-content-max` |
 
 ## 컴포넌트 클래스 (§5 템플릿화)

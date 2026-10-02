@@ -43,8 +43,8 @@ done <<'EOF'
 --sv-text-primary=#F8FAFC
 --sv-text-secondary=#94A3B8
 --sv-text-muted=#64748B
---sv-primary=#2563EB
---sv-primary-hover=#3B82F6
+--sv-primary=#6366F1
+--sv-primary-hover=#818CF8
 --sv-rise=#F04452
 --sv-fall=#3182F6
 --sv-promotion=#F59E0B
@@ -57,7 +57,7 @@ echo "== 컴포넌트 규격 =="
 for cls in 'sv-btn' 'sv-card' 'sv-badge'; do
   grep -q "\.$cls" <<< "$CSS" && ok "컴포넌트 .$cls" || bad "컴포넌트 .$cls 없음"
 done
-grep -q -- '--sv-radius-card: 12px' <<< "$CSS" && ok "카드 라운드 12px" || bad "카드 라운드 12px 없음"
+grep -q -- '--sv-radius-card: 16px' <<< "$CSS" && ok "카드 라운드 16px (TDS Mobile)" || bad "카드 라운드 16px 없음"
 grep -q 'min-height: 48px' <<< "$CSS" && ok "버튼 최소 높이 48px" || bad "버튼 높이 48px 없음"
 
 echo "== 반응형 브레이크포인트 =="
