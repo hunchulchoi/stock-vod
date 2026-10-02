@@ -61,5 +61,19 @@ grep -qE 'grid-template-columns:\s*6fr 4fr' <<< "$CSS" \
 grep -qE '\.sv-market \{ grid-template-columns: 1fr' <<< "$CSS" \
   && ok "모바일/태블릿 수직 적층" || bad "sv-market 적층 규칙 없음"
 
+echo "== TASK-0303 무료 특강 카드 + 라이트박스 =="
+grep -q 'sv-courses' <<< "$HTML" && ok "무료 강의 섹션" || bad "sv-courses 없음"
+CARD_N=$(grep -o 'sv-card sv-card--course' <<< "$HTML" | wc -l | tr -d ' ')
+[ "$CARD_N" -ge 3 ] && ok "카드 ${CARD_N}장" || bad "카드 ${CARD_N}장 (<3)"
+grep -q 'sv-badge' <<< "$HTML" && ok "난이도/무료 배지" || bad "배지 없음"
+grep -q 'data-video=' <<< "$HTML" && ok "카드에 영상 URL 데이터" || bad "data-video 없음"
+grep -q 'sv-lightbox' <<< "$HTML" && ok "라이트박스 마크업" || bad "라이트박스 없음"
+grep -q 'role="dialog"' <<< "$HTML" && ok "dialog 역할" || bad "role=dialog 없음"
+JS=$(curl -s "$BASE_URL/wp-content/plugins/stock-vod-core/assets/lightbox.js" || true)
+grep -q 'sv-lightbox' <<< "$JS" && ok "라이트박스 JS" || bad "lightbox.js 없음"
+grep -q 'Escape' <<< "$JS" && ok "Esc 닫기" || bad "Esc 처리 없음"
+grep -q 'focus' <<< "$JS" && ok "포커스 관리" || bad "포커스 관리 없음"
+grep -q 'sv-lightbox' <<< "$CSS" && ok "라이트박스 스타일" || bad "라이트박스 CSS 없음"
+
 echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL PASS"; else echo "FAILURES FOUND"; exit 1; fi

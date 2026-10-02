@@ -52,6 +52,9 @@ fi
 wp option update show_on_front page
 wp option update page_on_front "$HOME_ID"
 
+echo "== 데모 콘텐츠 시드 =="
+./scripts/seed-demo.sh
+
 echo
 echo "== 검증 =="
 ./scripts/verify-env.sh

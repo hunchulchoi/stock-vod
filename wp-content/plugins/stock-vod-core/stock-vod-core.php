@@ -175,6 +175,74 @@ function sv_render_market_section(): string {
 
 add_shortcode( 'sv_market_section', 'sv_render_market_section' );
 
+/* ==========================================================================
+ * TASK-0303: 무료 특강 카드 그리드 + 라이트박스 (토스증권 스타일)
+ * 카드 데이터: Tutor 'courses' CPT + sv_video_url/sv_level/sv_duration 메타
+ * ========================================================================== */
+
+add_action( 'wp_enqueue_scripts', function () {
+	wp_enqueue_script(
+		'sv-lightbox',
+		plugins_url( 'assets/lightbox.js', __FILE__ ),
+		[],
+		'0.1.0',
+		true
+	);
+} );
+
+function sv_free_course_card( WP_Post $post ): string {
+	$video    = get_post_meta( $post->ID, 'sv_video_url', true );
+	$level    = get_post_meta( $post->ID, 'sv_level', true ) ?: '초급';
+	$duration = get_post_meta( $post->ID, 'sv_duration', true );
+	$thumb    = get_the_post_thumbnail_url( $post->ID, 'medium' );
+	$thumb_html = $thumb
+		? '<img class="sv-card__thumb" src="' . esc_url( $thumb ) . '" alt="" loading="lazy">'
+		: '<div class="sv-card__thumb sv-card__thumb--empty" aria-hidden="true"></div>';
+
+	return '<button type="button" class="sv-card sv-card--course"'
+		. ' data-video="' . esc_url( $video ) . '"'
+		. ' data-title="' . esc_attr( $post->post_title ) . '">'
+		. $thumb_html
+		. '<span class="sv-card__badges"><span class="sv-badge sv-badge--free">무료</span>'
+		. '<span class="sv-badge">' . esc_html( $level ) . '</span></span>'
+		. '<span class="sv-card__title">' . esc_html( $post->post_title ) . '</span>'
+		. ( $duration ? '<span class="sv-card__meta sv-num">' . esc_html( $duration ) . '</span>' : '' )
+		. '</button>';
+}
+
+function sv_render_free_courses(): string {
+	$query = new WP_Query( [
+		'post_type'      => 'courses',
+		'post_status'    => 'publish',
+		'posts_per_page' => 12,
+		'meta_query'     => [ [ 'key' => 'sv_video_url', 'compare' => 'EXISTS' ] ],
+	] );
+
+	$cards = '';
+	foreach ( $query->posts as $post ) {
+		$cards .= sv_free_course_card( $post );
+	}
+	wp_reset_postdata();
+	if ( '' === $cards ) {
+		return '<section class="sv-courses"><p class="sv-card__meta">공개된 무료 특강이 없습니다.</p></section>';
+	}
+
+	// 라이트박스 컨테이너 — 카드 클릭 시 JS가 영상 주입 (DESIGN.md §5)
+	$lightbox = '<div class="sv-lightbox" hidden>'
+		. '<div class="sv-overlay" data-lb-close></div>'
+		. '<div class="sv-lightbox__dialog sv-modal" role="dialog" aria-modal="true" aria-label="무료 강의 재생">'
+		. '<button type="button" class="sv-lightbox__close" data-lb-close aria-label="닫기">✕</button>'
+		. '<div class="sv-lightbox__frame"><iframe title="강의 영상" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>'
+		. '<p class="sv-lightbox__title"></p>'
+		. '</div></div>';
+
+	return '<section class="sv-courses" aria-label="무료 특강">'
+		. '<div class="sv-card-grid sv-card-grid--carousel">' . $cards . '</div>'
+		. $lightbox . '</section>';
+}
+
+add_shortcode( 'sv_free_courses', 'sv_render_free_courses' );
+
 // 메인 대시보드 최상단 자동 주입 (body 직후, 헤더 위)
 add_action( 'wp_body_open', function () {
 	if ( is_front_page() ) {
