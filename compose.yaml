@@ -46,6 +46,7 @@ services:
       - traefik
       - mariadb
       - minio
+      - opensearch
     labels:
       sablier.enable: "true"
       sablier.group: stock-cafe
@@ -58,6 +59,7 @@ services:
       WORDPRESS_DEBUG: "${WORDPRESS_DEBUG:-0}"
       WP_ENVIRONMENT_TYPE: "${WP_ENVIRONMENT_TYPE:-production}"
       WP_URL: "${WP_URL:-https://stock-cafe.devfor.link}"
+      NORI_ANALYZE_URL: "${NORI_ANALYZE_URL:-http://opensearch-nori:9200/_analyze}"
       # S3(MinIO) — 전자책 파일 스토리지 연동 대비 패스스루
       S3_ENDPOINT: "${S3_ENDPOINT:-http://minio:9000}"
       S3_PUBLIC_URL: "${S3_PUBLIC_URL:-}"
@@ -128,6 +130,7 @@ services:
     networks:
       - mariadb
       - minio
+      - opensearch
     environment:
       <<: *wordpress-environment
     volumes:
@@ -151,3 +154,6 @@ networks:
   minio:
     external: true
     name: ${MINIO_NETWORK:-minio_default}
+  opensearch:
+    external: true
+    name: ${OPENSEARCH_NETWORK:-opensearch_opensearch-net}

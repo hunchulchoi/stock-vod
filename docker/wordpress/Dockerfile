@@ -9,6 +9,10 @@ COPY docker/php/uploads.ini /usr/local/etc/php/conf.d/uploads.ini
 # (볼륨 위에 직접 COPY하면 볼륨에 남은 구버전이 덮이지 않는 함정이 있다)
 COPY wp-content/themes/stock-vod /opt/stock-vod/themes/stock-vod
 COPY wp-content/plugins/stock-vod-core /opt/stock-vod/plugins/stock-vod-core
+ARG RELEVANSSI_VERSION=4.28.4
+RUN curl -fsSL "https://downloads.wordpress.org/plugin/relevanssi.${RELEVANSSI_VERSION}.zip" -o /tmp/relevanssi.zip \
+    && php -r '$zip = new ZipArchive(); if ($zip->open("/tmp/relevanssi.zip") !== true || !$zip->extractTo("/opt/stock-vod/plugins")) { exit(1); } $zip->close();' \
+    && rm /tmp/relevanssi.zip
 COPY scripts /opt/stock-vod/scripts
 
 COPY docker/wordpress/entrypoint.sh /usr/local/bin/stock-vod-entrypoint.sh

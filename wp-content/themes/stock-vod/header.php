@@ -28,6 +28,14 @@ $chart = get_page_by_path( 'system-chart' );
 			<?php if ( $chart && 'publish' === $chart->post_status ) : ?><a href="<?php echo esc_url( get_permalink( $chart ) ); ?>"<?php if ( is_page( $chart->ID ) ) { echo ' aria-current="page"'; } ?>>시스템 차트</a><?php endif; ?>
 			<?php if ( $expert_id ) : ?><a href="<?php echo esc_url( get_permalink( $expert_id ) ); ?>"<?php if ( is_page( $expert_id ) ) { echo ' aria-current="page"'; } ?>>전문가 입점</a><?php endif; ?>
 		</nav>
+		<form class="sv-header__search" role="search" aria-label="강의·전자책 검색" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>">
+			<label for="sv-header-search">검색어</label>
+			<div class="sv-header__search-controls">
+				<input id="sv-header-search" type="search" name="s" value="<?php echo esc_attr( get_search_query( false ) ); ?>" placeholder="강의·전자책 검색">
+				<input type="hidden" name="sv_catalog" value="1">
+				<button class="sv-btn sv-btn--primary" type="submit">검색</button>
+			</div>
+		</form>
 		<a class="sv-btn sv-btn--secondary sv-header__account" href="<?php echo esc_url( $account ); ?>"><?php echo is_user_logged_in() ? '마이페이지' : '로그인'; ?></a>
 		<details class="sv-header__mobile-menu">
 			<summary class="sv-header__toggle" aria-label="전체 메뉴"><?php echo sv_icon( 'menu' ); ?></summary>
