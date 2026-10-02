@@ -157,7 +157,18 @@ add_filter( 'body_class', function ( array $classes ): array {
 	return $classes;
 } );
 add_action( 'tutor_before_instructor_reg_form', function () {
-	echo '<div class="sv-form-intro"><h2>전문가 입점 신청</h2><p>투자 경험을 강의와 전자책으로 나눠 주세요. 계정을 등록하면 입점 신청을 검토합니다.</p><p class="sv-form-intro__note">모든 항목을 입력해 주세요.</p></div>';
+	echo '<div class="sv-form-intro">'
+		. '<div class="sv-form-intro__badge">전문가 파트너십</div>'
+		. '<h2>전문가 입점 신청</h2>'
+		. '<p class="sv-form-intro__desc">투자 경험을 강의와 전자책으로 나눠 주세요. 계정을 등록하면 입점 신청을 신속히 검토합니다.</p>'
+		. '<div class="sv-expert-steps">'
+			. '<div class="sv-expert-step sv-expert-step--active"><span class="sv-expert-step__num">1</span><span class="sv-expert-step__label">계정 등록</span></div>'
+			. '<div class="sv-expert-step__divider"></div>'
+			. '<div class="sv-expert-step"><span class="sv-expert-step__num">2</span><span class="sv-expert-step__label">입점 심사</span></div>'
+			. '<div class="sv-expert-step__divider"></div>'
+			. '<div class="sv-expert-step"><span class="sv-expert-step__num">3</span><span class="sv-expert-step__label">판매 시작</span></div>'
+		. '</div>'
+	. '</div>';
 } );
 
 // Image deployments may not include the official WooCommerce language pack yet.

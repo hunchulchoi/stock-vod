@@ -61,23 +61,23 @@ use TUTOR\Icon;
 			<div class="sv-form-grid sv-form-grid--name">
 			<div class="tutor-input-field tutor-mb-8">
 				<label for="sv-expert-last_name" class="tutor-block tutor-mb-3"><?php esc_html_e( 'Last Name', 'tutor' ); ?></label>
-				<input class="tutor-form-control tutor-input" type="text" id="sv-expert-last_name" name="last_name" value="<?php echo esc_attr( tutor_utils()->input_old( 'last_name' ) ); ?>" placeholder="<?php esc_html_e( 'Last Name', 'tutor' ); ?>" required autocomplete="family-name">
+				<input class="tutor-form-control tutor-input" type="text" id="sv-expert-last_name" name="last_name" value="<?php echo esc_attr( tutor_utils()->input_old( 'last_name' ) ); ?>" placeholder="예: 홍" required autocomplete="family-name">
 			</div>
 
 			<div class="tutor-input-field tutor-mb-8">
 				<label for="sv-expert-first_name" class="tutor-block tutor-mb-3"><?php esc_html_e( 'First Name', 'tutor' ); ?></label>
-				<input class="tutor-form-control tutor-input" type="text" id="sv-expert-first_name" name="first_name" value="<?php echo esc_attr( tutor_utils()->input_old( 'first_name' ) ); ?>" placeholder="<?php esc_html_e( 'First Name', 'tutor' ); ?>" required autocomplete="given-name">
+				<input class="tutor-form-control tutor-input" type="text" id="sv-expert-first_name" name="first_name" value="<?php echo esc_attr( tutor_utils()->input_old( 'first_name' ) ); ?>" placeholder="예: 길동" required autocomplete="given-name">
 			</div>
 
 			</div>
 			<div class="tutor-input-field tutor-mb-8">
 				<label for="sv-expert-user_login" class="tutor-block tutor-mb-3"><?php esc_html_e( 'User Name', 'tutor' ); ?></label>
-				<input class="tutor-form-control tutor-input" type="text" id="sv-expert-user_login" name="user_login" value="<?php echo esc_attr( tutor_utils()->input_old( 'user_login' ) ); ?>" placeholder="<?php esc_html_e( 'User Name', 'tutor' ); ?>" required autocomplete="username">
+				<input class="tutor-form-control tutor-input" type="text" id="sv-expert-user_login" name="user_login" value="<?php echo esc_attr( tutor_utils()->input_old( 'user_login' ) ); ?>" placeholder="영문 소문자, 숫자 (4~16자)" required autocomplete="username">
 			</div>
 
 			<div class="tutor-input-field tutor-mb-8">
 				<label for="sv-expert-email" class="tutor-block tutor-mb-3"><?php esc_html_e( 'E-Mail', 'tutor' ); ?></label>
-				<input class="tutor-form-control tutor-input" type="email" id="sv-expert-email" name="email" value="<?php echo esc_attr( tutor_utils()->input_old( 'email' ) ); ?>" placeholder="<?php esc_html_e( 'E-Mail', 'tutor' ); ?>" required autocomplete="email">
+				<input class="tutor-form-control tutor-input" type="email" id="sv-expert-email" name="email" value="<?php echo esc_attr( tutor_utils()->input_old( 'email' ) ); ?>" placeholder="contact@example.com" required autocomplete="email">
 			</div>
 
 			<div class="tutor-password-strength-checker tutor-mb-8" x-data="{ show: false, value: '' }">
@@ -104,7 +104,7 @@ use TUTOR\Icon;
 							:type="show ? 'text' : 'password'"
 							name="password"
 							x-model="value"
-							placeholder="<?php esc_html_e( 'Password', 'tutor' ); ?>"
+							placeholder="영문, 숫자 포함 8자 이상"
 							required
 							autocomplete="new-password"
 						>
@@ -119,7 +119,7 @@ use TUTOR\Icon;
 						class="tutor-form-control tutor-input"
 						type="password"
 						id="sv-expert-password_confirmation" name="password_confirmation"
-						placeholder="<?php esc_html_e( 'Password Confirmation', 'tutor' ); ?>"
+						placeholder="비밀번호를 한 번 더 입력해 주세요"
 						required
 						autocomplete="new-password"
 					>
