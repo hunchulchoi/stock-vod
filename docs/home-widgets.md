@@ -47,3 +47,7 @@
 - `[sv_hero]`: 유튜브 유입 히어로 — eyebrow/제목/설명 + 이중 CTA (`무료 강의 보기` → `#sv-courses` 앵커, PDF CTA)
 - PDF 게이트: 비로그인 → `/my-account/` 가입 유도 / 로그인 + 자산 있음 → `download` 즉시 다운로드 / 로그인 + 자산 없음 → 준비 중 안내(가입 화면으로 되돌리지 않음)
 - 자산: `sv_lead_pdf_url` 옵션, `seed-demo.sh`가 샘플 PDF를 미디어에 멱등 등록
+
+## 한국어 UX 개선 (2026-10-02) — 현재 금융 영역
+
+위 TASK-0302의 KOSPI/Top Stories 구현을 대체한다. 무료 임베드에서 표시되지 않는 KOSPI 대신 S&P 500 지수 CFD를 명시해 제공하며, 영문 Top Stories 대신 매일경제 증권 RSS 제목·원문 링크·발행 시각을 다크 뉴스 패널에 표시한다. 가입 혜택 `[sv_benefits]`와 무료 강의 빈 목록의 앵커도 추가했다. 이유·API·캐시·폴백·검증은 [ux-polish.md](ux-polish.md)를 참고한다.

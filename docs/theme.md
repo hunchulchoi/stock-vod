@@ -42,3 +42,7 @@
 
 - Astra Pro 애드온(`astra-addon`)은 유료 라이선스 — 무료 Astra로 스타일 검증 완료, 라이선스 확보 후 활성화
 - 커스터마이저 옵션(로고·GNB 메뉴)은 화면 구현 단계(TASK-03xx)에서 설정
+
+## 한국어 UX 개선 (2026-10-02)
+
+커스텀 `header.php`/`footer.php`로 한글 내비게이션을 적용했다. `global.css`는 Astra·WooCommerce·Tutor의 공통 다크 스타일까지 확장했고, `ux-polish.css`는 실제 플러그인 마크업에서 확인한 통합 보정을 담당한다. 상세 설계·재현·검증은 [ux-polish.md](ux-polish.md)에 기록했다.
