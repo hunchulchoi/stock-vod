@@ -14,7 +14,7 @@
 - DB: 공용 `mariadb` 컨테이너 (`mariadb_default` 네트워크), DB/계정 `stock-vod` 사전 생성됨
 - 파일 스토리지: 공용 `minio` (`minio_default`), 버킷 `stock-vod`
 - 외부 네트워크만 사용 — 이 호스트는 docker 브리지 IPv4 풀이 고갈돼 프로젝트 네트워크 생성이 실패한다
-- `restart: "no"` — sablier가 유휴 시 stop, 접속 시 자동 start (`sablier-stock-cafe@file` 미들웨어)
+- WordPress·nginx는 `restart: unless-stopped`로 상시 기동한다. 이 스택의 Sablier 라벨과 라우터 슬립 미들웨어를 제거해 첫 접속·REST API가 대기 HTML을 정상 응답으로 받는 경로를 없앴다. 공용 Sablier나 다른 사이트 설정은 변경하지 않는다.
 
 ## Portainer 스택
 
