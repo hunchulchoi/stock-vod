@@ -1,0 +1,72 @@
+[
+  {
+    "file": "01-cover.png",
+    "width": 1200,
+    "height": 900,
+    "bytes": 243203,
+    "sha256": "8610625a0921e935d540673d16b8e73a7def3f806060c96ebdf39827db9e4d60"
+  },
+  {
+    "file": "02-flow.png",
+    "width": 1600,
+    "height": 1200,
+    "bytes": 222936,
+    "sha256": "c5313349de0f54768895909f3400803e3a423d9edb2626b665017c78e9f22e32"
+  },
+  {
+    "file": "03-home.png",
+    "width": 1600,
+    "height": 1240,
+    "bytes": 353328,
+    "sha256": "cf0ee63d1ba7f2ebf6ef231f120518173a19d0ada005d3fd92f7bdf416099c06"
+  },
+  {
+    "file": "04-course.png",
+    "width": 1600,
+    "height": 1240,
+    "bytes": 247998,
+    "sha256": "750e86783c3e001fb31b6c90bbfd987cfe5a7e8dd8853e2eb01069ab4cbb0165"
+  },
+  {
+    "file": "05-ebooks.png",
+    "width": 1600,
+    "height": 1240,
+    "bytes": 283429,
+    "sha256": "aea07106933fc9b4ba5a65abd20f437e7248b0fa568627251093de6b426ae259"
+  },
+  {
+    "file": "06-ebook-detail.png",
+    "width": 1600,
+    "height": 1240,
+    "bytes": 322781,
+    "sha256": "0daace043e50136dbbb699272339a2aec9ea595478c9f989640a901f0e58ff92"
+  },
+  {
+    "file": "07-learning.png",
+    "width": 1600,
+    "height": 1240,
+    "bytes": 240258,
+    "sha256": "81d81843fa3471b534e81c543058408ffb8a4e4c1c95664b6426ed7acecdc9a5"
+  },
+  {
+    "file": "08-library.png",
+    "width": 1600,
+    "height": 1240,
+    "bytes": 254207,
+    "sha256": "072bb5bd57a120c39f72a397fbbfbfe7d5b2b4e23cef03ee2b901bd6b9492112"
+  },
+  {
+    "file": "09-expert.png",
+    "width": 1600,
+    "height": 1240,
+    "bytes": 254122,
+    "sha256": "83739753e64d9e2958f1831e8a561a803f4ca43a4f4b495344b2cbc12de23b24"
+  },
+  {
+    "file": "10-search.png",
+    "width": 1600,
+    "height": 1240,
+    "bytes": 321077,
+    "sha256": "87053c841f43e98a320e3dee563023a8850f410e8129024939c37cdb70952015"
+  }
+]
