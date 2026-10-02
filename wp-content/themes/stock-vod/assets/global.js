@@ -126,6 +126,75 @@ document.addEventListener( 'DOMContentLoaded', () => {
 	} );
 } );
 
+// Live auto-scrolling ticker for financial news feed
+document.addEventListener( 'DOMContentLoaded', () => {
+	const initLiveNews = () => {
+		const list = document.querySelector( '.sv-news__list' );
+		if ( ! list || list.dataset.svLiveInit ) return;
+		list.dataset.svLiveInit = 'true';
+
+		let isPaused = false;
+		let pauseTimeout = null;
+
+		const pause = () => {
+			isPaused = true;
+			if ( pauseTimeout ) clearTimeout( pauseTimeout );
+		};
+		const resume = ( delay = 0 ) => {
+			if ( pauseTimeout ) clearTimeout( pauseTimeout );
+			if ( delay > 0 ) {
+				pauseTimeout = setTimeout( () => { isPaused = false; }, delay );
+			} else {
+				isPaused = false;
+			}
+		};
+
+		list.addEventListener( 'mouseenter', pause );
+		list.addEventListener( 'mouseleave', () => resume( 500 ) );
+		list.addEventListener( 'focusin', pause );
+		list.addEventListener( 'focusout', () => resume( 500 ) );
+		list.addEventListener( 'wheel', () => { pause(); resume( 2500 ); }, { passive: true } );
+		list.addEventListener( 'touchstart', pause, { passive: true } );
+		list.addEventListener( 'touchend', () => resume( 3000 ), { passive: true } );
+
+		let lastTime = ( typeof performance !== 'undefined' && performance.now ) ? performance.now() : Date.now();
+		const step = ( now ) => {
+			const delta = now - lastTime;
+			lastTime = now;
+
+			if ( ! isPaused && typeof window.matchMedia === 'function' && ! window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ) {
+				if ( list.scrollHeight > list.clientHeight + 10 ) {
+					// 1초에 약 20px씩 천천히 위로 스크롤 (읽기 편안한 속도)
+					list.scrollTop += ( delta * 0.02 );
+					if ( list.scrollTop >= ( list.scrollHeight - list.clientHeight - 2 ) ) {
+						// 끝에 도달하면 2초간 멈춘 후 상단으로 리셋
+						pause();
+						setTimeout( () => {
+							list.scrollTo( { top: 0, behavior: 'smooth' } );
+							setTimeout( () => resume(), 1200 );
+						}, 2000 );
+					}
+				}
+			}
+			if ( typeof requestAnimationFrame !== 'undefined' ) {
+				requestAnimationFrame( step );
+			}
+		};
+		if ( typeof requestAnimationFrame !== 'undefined' ) {
+			requestAnimationFrame( step );
+		}
+	};
+
+	initLiveNews();
+	const newsWrap = document.querySelector( '.sv-news' );
+	if ( newsWrap && typeof MutationObserver !== 'undefined' ) {
+		new MutationObserver( () => {
+			const list = document.querySelector( '.sv-news__list' );
+			if ( list && ! list.dataset.svLiveInit ) initLiveNews();
+		} ).observe( newsWrap, { childList: true } );
+	}
+} );
+
 // RSS headlines retain the publisher's title/date; refresh without disturbing focus.
 document.addEventListener( 'DOMContentLoaded', () => {
 	const news = document.querySelector( '.sv-news' );

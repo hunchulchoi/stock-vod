@@ -208,10 +208,11 @@ a:hover { color: var(--sv-primary); }
 	.sv-market { grid-template-columns: 1fr; }
 }
 
-/* 외부 위젯 래퍼 + 실패 폴백 */
+/* 외부 위젯 래퍼 + 실패 폴백 (차트 확대 540px) */
 .sv-widget {
 	position: relative;
 	min-height: 400px;
+	height: 540px;
 	background: var(--sv-surface);
 	border: 1px solid var(--sv-border);
 	border-radius: var(--sv-radius-card);
@@ -238,13 +239,39 @@ a:hover { color: var(--sv-primary); }
 .sv-widget--failed .sv-widget__fallback { display: flex; }
 .sv-widget--failed .tradingview-widget-container { display: none; }
 
-/* 한글 뉴스는 외부 iframe과 별도 표면으로 표시한다. */
+/* 라이브 펄스 배지 */
+.sv-live-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 3px 8px;
+	border-radius: 9999px;
+	background: rgba(240, 68, 82, 0.14);
+	color: var(--sv-rise);
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+}
+.sv-live-badge__dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--sv-rise);
+	box-shadow: 0 0 6px var(--sv-rise);
+	animation: sv-live-pulse 1.8s infinite ease-in-out;
+}
+@keyframes sv-live-pulse {
+	0%, 100% { opacity: 1; transform: scale(1); }
+	50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+/* 한글 뉴스는 외부 iframe과 별도 표면으로 표시한다 (차트와 동일 높이 540px 유지). */
 .sv-news {
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
 	min-height: 400px;
-	height: 400px;
+	height: 540px;
 	padding: 24px;
 	background: var(--sv-surface);
 	border: 1px solid var(--sv-border);
@@ -252,7 +279,15 @@ a:hover { color: var(--sv-primary); }
 }
 .sv-news__source { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; color: var(--sv-text-secondary); font-size: 12px; }
 .sv-news__notice { margin: 0 0 16px; color: var(--sv-text-secondary); font-size: 14px; }
-.sv-news__list { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
+.sv-news__list {
+	flex: 1;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	overflow-y: auto;
+	scroll-behavior: smooth;
+}
 .sv-news__list li + li { border-top: 1px solid var(--sv-border); }
 .sv-news__list a { display: flex; flex-direction: column; gap: 4px; min-height: 44px; padding: 12px 4px; color: var(--sv-text-primary); text-decoration: none; }
 .sv-news__list a:hover { background: var(--sv-surface-active); color: var(--sv-text-primary); }

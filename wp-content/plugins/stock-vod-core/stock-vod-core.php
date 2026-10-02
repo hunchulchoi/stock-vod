@@ -305,7 +305,7 @@ function sv_render_market_section(): string {
 
 	return '<section class="sv-market" id="sv-market" aria-label="시장 차트와 금융 속보">'
 		. '<div class="sv-market__chart"><div class="sv-market__heading"><h2>오늘의 시장</h2><span>기본: S&amp;P 500 · 지수 CFD</span></div>' . $chart . '</div>'
-		. '<div class="sv-market__news"><div class="sv-market__heading"><h2>금융 소식</h2><span>시장의 흐름을 한눈에</span></div>' . $news . '</div>'
+		. '<div class="sv-market__news"><div class="sv-market__heading"><h2>금융 소식</h2><span class="sv-live-badge"><span class="sv-live-badge__dot" aria-hidden="true"></span>LIVE 속보</span></div>' . $news . '</div>'
 		. '</section>';
 }
 
