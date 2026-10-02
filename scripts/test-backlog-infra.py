@@ -9,4 +9,8 @@ class Infrastructure(unittest.TestCase):
  def test_hide_runtime_headers(self):
   self.assertIn('expose_php = Off',Path('docker/php/uploads.ini').read_text())
   self.assertIn('fastcgi_hide_header X-Powered-By;',Path('nginx/conf.d/default.conf').read_text())
+ def test_unique_php_destination(self):
+  self.assertIn('set $php_fpm stock-cafe-php:9000;',Path('nginx/conf.d/default.conf').read_text())
+  self.assertIn('- stock-cafe-php',Path('compose.yaml').read_text())
+  self.assertIn('- stock-cafe-php',Path('docker-compose.yml').read_text())
 if __name__=='__main__':unittest.main()

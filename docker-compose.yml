@@ -23,6 +23,10 @@ services:
   wordpress:
     image: wordpress:php8.2-fpm
     restart: unless-stopped
+    networks:
+      default:
+        aliases:
+          - stock-cafe-php
     depends_on:
       db:
         condition: service_healthy

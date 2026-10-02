@@ -43,10 +43,12 @@ services:
     # default(프로젝트) 네트워크를 만들지 않는다 — 이 호스트는 docker 브리지
     # IPv4 풀이 고갈돼 있어 신규 네트워크 생성이 실패한다. 외부 네트워크만 사용.
     networks:
-      - traefik
-      - mariadb
-      - minio
-      - opensearch
+      traefik:
+        aliases:
+          - stock-cafe-php
+      mariadb:
+      minio:
+      opensearch:
     environment: &wordpress-environment
       WORDPRESS_DB_HOST: "${DB_HOST:-mariadb}:${DB_PORT:-3306}"
       WORDPRESS_DB_NAME: "${DB_NAME:?DB_NAME required}"
