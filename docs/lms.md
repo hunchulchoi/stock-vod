@@ -12,3 +12,9 @@
 - 라이트박스는 `wp_footer`에서 페이지당 1회 렌더, lightbox.js는 document 위임으로 모든 `[data-video]` 처리
 - 검증: `scripts/verify-course.sh` (마크업 + `sv_lesson_access` PHP 단위 검증)
 - 시드: `seed-demo.sh`에 유료 코스 "프리미엄 차트 마스터 클래스" (2챕터·5강, 1강 무료)
+
+### 리뷰 반영 (2차)
+
+- 무료 판정: `'1' === sv_lesson_free` 명시값 + 실제 영상 존재 시에만 배지/재생
+- 잠긴 강의 클릭: 비로그인 → 로그인(돌아오기 URL), 로그인 → 구매 사이드바 앵커
+- 권한 검증: 관리자 우회가 아닌 실제 subscriber 계정으로 미수강 거부/수강 허용 — `do_enroll`과 `is_enrolled`는 별도 요청에서 실행(Tutor 정적 캐시)

@@ -290,7 +290,8 @@ add_shortcode( 'sv_hero', 'sv_render_hero' );
  * ========================================================================== */
 
 function sv_lesson_access( int $lesson_id, int $course_id ): bool {
-	if ( get_post_meta( $lesson_id, 'sv_lesson_free', true ) ) {
+	// '1' 명시값만 무료 인정 — 'false' 등 임의 문자열 오인 방지
+	if ( '1' === (string) get_post_meta( $lesson_id, 'sv_lesson_free', true ) ) {
 		return true;
 	}
 	if ( ! is_user_logged_in() ) {
@@ -307,9 +308,11 @@ function sv_lesson_access( int $lesson_id, int $course_id ): bool {
 
 function sv_lesson_row( WP_Post $lesson, int $course_id, int $num ): string {
 	$duration = get_post_meta( $lesson->ID, 'sv_duration', true );
-	$free     = (bool) get_post_meta( $lesson->ID, 'sv_lesson_free', true );
-	$access   = sv_lesson_access( $lesson->ID, $course_id );
-	$video    = $access ? get_post_meta( $lesson->ID, 'sv_video_url', true ) : '';
+	$video    = sv_lesson_access( $lesson->ID, $course_id )
+		? get_post_meta( $lesson->ID, 'sv_video_url', true ) : '';
+	// 무료 맛보기 배지는 실제 재생 가능한 공개 강의에만 (DESIGN.md §6.2)
+	$free   = '1' === (string) get_post_meta( $lesson->ID, 'sv_lesson_free', true ) && $video;
+	$access = sv_lesson_access( $lesson->ID, $course_id );
 
 	$meta = '<span class="sv-lesson__meta">'
 		. ( $duration ? '<span class="sv-num">' . esc_html( $duration ) . '</span>' : '' )
@@ -320,8 +323,15 @@ function sv_lesson_row( WP_Post $lesson, int $course_id, int $num ): string {
 	if ( $video ) {
 		$open = '<button type="button" class="sv-lesson sv-lesson--play" data-video="' . esc_url( $video ) . '" data-title="' . esc_attr( $lesson->post_title ) . '">';
 		$end  = '</button>';
+	} elseif ( ! $access ) {
+		// 잠긴 강의 클릭 → 필요한 구매 조건 안내(비로그인: 로그인, 로그인: 구매 영역으로)
+		$href = is_user_logged_in()
+			? get_permalink( $course_id ) . '#tutor-course-sidebar'
+			: wp_login_url( get_permalink( $course_id ) );
+		$open = '<a class="sv-lesson sv-lesson--locked" href="' . esc_url( $href ) . '">';
+		$end  = '</a>';
 	} else {
-		$open = '<div class="sv-lesson' . ( $access ? '' : ' sv-lesson--locked' ) . '"' . ( $access ? '' : ' aria-disabled="true"' ) . '>';
+		$open = '<div class="sv-lesson">';
 		$end  = '</div>';
 	}
 
@@ -389,15 +399,30 @@ function sv_find_demo_course(): int {
 }
 
 function sv_find_demo_lesson( bool $locked ): int {
+	$course_id = sv_find_demo_course();
+	if ( ! $course_id ) {
+		return 0;
+	}
+	$topic_ids = get_posts( [
+		'post_type'   => 'topics',
+		'post_parent' => $course_id,
+		'post_status' => 'publish',
+		'numberposts' => -1,
+		'fields'      => 'ids',
+	] );
+	if ( ! $topic_ids ) {
+		return 0;
+	}
 	$meta = $locked
 		? [ [ 'key' => 'sv_lesson_free', 'compare' => 'NOT EXISTS' ] ]
 		: [ [ 'key' => 'sv_lesson_free', 'value' => '1' ] ];
 	$lessons = get_posts( [
-		'post_type'   => 'lesson',
-		'post_status' => 'publish',
-		'meta_query'  => $meta,
-		'numberposts' => 1,
-		'fields'      => 'ids',
+		'post_type'      => 'lesson',
+		'post_parent__in' => array_map( 'intval', $topic_ids ),
+		'post_status'    => 'publish',
+		'meta_query'     => $meta,
+		'numberposts'    => 1,
+		'fields'         => 'ids',
 	] );
 	return $lessons ? (int) $lessons[0] : 0;
 }
