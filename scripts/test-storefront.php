@@ -4,6 +4,8 @@ $keys = [ 'woocommerce_coming_soon', 'sv_storefront_setup_version' ];
 $saved = [];
 foreach ( $keys as $key ) { $saved[$key] = get_option( $key, null ); }
 try {
+ if ( '홈' !== apply_filters( 'woocommerce_breadcrumb_defaults', [ 'home' => 'Home' ] )['home'] ) { throw new RuntimeException( 'Breadcrumb home label must be Korean without language packs' ); }
+ echo "PASS breadcrumb home label is Korean without a language pack\n";
  if ( '전자책 1개' !== apply_filters( 'gettext_woocommerce', 'Showing the single result', 'Showing the single result', 'woocommerce' ) ) { throw new RuntimeException( 'Single-product result count must be Korean without a language pack' ); }
  echo "PASS single-product count is Korean without a language pack\n";
  $empty_query = function ( $args ) { $args['include'] = [ PHP_INT_MAX ]; return $args; };

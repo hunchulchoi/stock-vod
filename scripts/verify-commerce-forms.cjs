@@ -30,7 +30,7 @@ const base=process.env.SV_BASE_URL||'http://localhost:8080';
    await page.screenshot({path:'/tmp/sv-after-expert-'+width+'.png',fullPage:true});
    await page.goto(base+'/shop/',{waitUntil:'domcontentloaded'});
    assert.equal(await page.locator('[data-block-name="woocommerce/coming-soon"]').count(),0,'published ebooks must not be hidden behind coming-soon');
-   assert.doesNotMatch(await page.locator('#content').innerText(),/Great things|Something big|Add to cart|Default sorting|Showing the single result/);
+   assert.doesNotMatch(await page.locator('#content').innerText(),/Great things|Something big|Add to cart|Default sorting|Showing the single result|\bHome\b/);
    if(!await page.locator('li.product').count()&&process.env.SV_ALLOW_EMPTY_CATALOG==='1') {
     assert.match(await page.locator('.sv-empty-catalog').innerText(),/전자책을 준비하고 있어요/);
     assert.ok(await page.locator('.sv-empty-catalog a.sv-btn').isVisible());

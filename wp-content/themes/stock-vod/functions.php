@@ -6,7 +6,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'STOCK_VOD_VERSION', '0.2.4' );
+define( 'STOCK_VOD_VERSION', '0.2.5' );
 
 add_action( 'wp_enqueue_scripts', function () {
 	// Pretendard Variable (CDN)
@@ -74,6 +74,7 @@ function sv_navigation_anchor( array $item, string $class = '' ): string {
 // Keep the front page focused on its hero rather than a redundant “홈” heading.
 add_filter( 'astra_the_title_enabled', function ( $enabled ) { return is_front_page() ? false : $enabled; } );
 add_filter( 'woocommerce_page_title', function ( $title ) { return is_shop() ? '전자책' : $title; } );
+add_filter( 'woocommerce_breadcrumb_defaults', function ( array $defaults ): array { $defaults['home'] = '홈'; return $defaults; } );
 
 // Korean packs are primary; supplement untranslated Tutor frontend strings only.
 add_filter( 'gettext_tutor', function ( $translated, $text ) {
