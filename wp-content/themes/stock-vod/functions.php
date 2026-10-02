@@ -23,4 +23,12 @@ add_action( 'wp_enqueue_scripts', function () {
 		[ 'pretendard' ],
 		STOCK_VOD_VERSION
 	);
+
+	wp_enqueue_script(
+		'stock-vod-global',
+		get_stylesheet_directory_uri() . '/assets/global.js',
+		[],
+		STOCK_VOD_VERSION,
+		true
+	);
 }, 20 );

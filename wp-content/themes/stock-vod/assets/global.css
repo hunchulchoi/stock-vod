@@ -42,10 +42,20 @@ body {
 	font-variant-numeric: tabular-nums;
 }
 
-/* 중앙 콘텐츠 최대 1280px (DESIGN.md §4 Desktop) */
+/* 중앙 콘텐츠 최대 1280px + 좌우 여백 PC32/Tablet24/Mobile16 (DESIGN.md §4) */
 .ast-container,
 .site-content .ast-container {
 	max-width: var(--sv-content-max);
+	padding-left: 32px;
+	padding-right: 32px;
+}
+@media (max-width: 1199px) {   /* Tablet 768–1199px */
+	.ast-container,
+	.site-content .ast-container { padding-left: 24px; padding-right: 24px; }
+}
+@media (max-width: 767px) {    /* Mobile 767px 이하 */
+	.ast-container,
+	.site-content .ast-container { padding-left: 16px; padding-right: 16px; }
 }
 
 a { color: var(--sv-primary-hover); }
@@ -132,7 +142,8 @@ a:hover { color: var(--sv-primary); }
 }
 .sv-card__meta { font-size: 14px; color: var(--sv-text-secondary); }
 
-/* 카드 그리드 — Desktop 4열 / Tablet 2열 / Mobile 1열+가로스크롤 (§4) */
+/* 카드 그리드 — Desktop 4열 / Tablet 2열 / Mobile 1열 (§4)
+   가로 스크롤은 추천 강의용 변형 .sv-card-grid--carousel 에만 적용 */
 .sv-card-grid {
 	display: grid;
 	gap: 24px;
@@ -144,18 +155,22 @@ a:hover { color: var(--sv-primary); }
 @media (max-width: 767px) {    /* Mobile 767px 이하 */
 	.sv-card { padding: 16px; }
 	.sv-card-grid {
+		grid-template-columns: 1fr;   /* 전체 목록은 세로 1열 */
+		gap: 16px;
+	}
+	.sv-card-grid--carousel {
 		display: flex;
 		overflow-x: auto;
-		gap: 16px;
 		scroll-snap-type: x mandatory;
 	}
-	.sv-card-grid > * {
-		flex: 0 0 82%;          /* 다음 카드 일부 노출 */
+	.sv-card-grid--carousel > * {
+		flex: 0 0 82%;              /* 다음 카드 일부 노출 */
 		scroll-snap-align: start;
 	}
 }
 
-/* 고정 하단 바(구매바·탭바) — safe-area 반영 */
+/* 고정 하단 바(구매바·탭바) — safe-area 반영.
+   사용 시 body.sv-has-bottom-bar를 추가해 마지막 콘텐츠 가림 방지 (§4) */
 .sv-bottom-bar {
 	position: fixed;
 	left: 0; right: 0; bottom: 0;
@@ -163,6 +178,9 @@ a:hover { color: var(--sv-primary); }
 	border-top: 1px solid var(--sv-border);
 	padding-bottom: env(safe-area-inset-bottom);
 	z-index: 40;
+}
+body.sv-has-bottom-bar {
+	padding-bottom: calc(64px + env(safe-area-inset-bottom));
 }
 
 /* 라이트박스·모달 */
