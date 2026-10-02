@@ -6,7 +6,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'STOCK_VOD_VERSION', '0.2.7' );
+define( 'STOCK_VOD_VERSION', '0.2.8' );
 
 add_action( 'wp_enqueue_scripts', function () {
 	// Pretendard Variable (CDN)
