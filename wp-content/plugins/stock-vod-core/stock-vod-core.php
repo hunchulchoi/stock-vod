@@ -215,12 +215,17 @@ function sv_render_free_courses(): string {
 		'post_type'      => 'courses',
 		'post_status'    => 'publish',
 		'posts_per_page' => 12,
-		'meta_query'     => [ [ 'key' => 'sv_video_url', 'compare' => 'EXISTS' ] ],
+		'meta_query'     => [
+			[ 'key' => 'sv_video_url', 'compare' => 'EXISTS' ],
+			[ 'key' => 'sv_video_url', 'value' => '', 'compare' => '!=' ],   // 빈 URL 카드 제외
+		],
 	] );
 
 	$cards = '';
 	foreach ( $query->posts as $post ) {
-		$cards .= sv_free_course_card( $post );
+		if ( get_post_meta( $post->ID, 'sv_video_url', true ) ) {
+			$cards .= sv_free_course_card( $post );
+		}
 	}
 	wp_reset_postdata();
 	if ( '' === $cards ) {

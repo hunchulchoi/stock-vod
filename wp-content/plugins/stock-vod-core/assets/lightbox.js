@@ -3,6 +3,8 @@
  * - 카드 클릭 → 페이지 이동 없이 iframe 영상 즉시 재생
  * - Esc·오버레이·닫기 버튼으로 닫고 재생 중지(iframe 제거)
  * - 포커스 트랩 유지, 닫은 뒤 원래 카드로 포커스 복귀
+ * - 주의: 영상 iframe에 포커스가 들어가면 외부 도메인이라 Esc가 부모에 전달되지
+ *   않음(브라우저 한계) — 닫기 버튼은 항상 보이게 유지한다.
  */
 document.addEventListener( 'DOMContentLoaded', () => {
 	document.querySelectorAll( '.sv-courses' ).forEach( ( section ) => {

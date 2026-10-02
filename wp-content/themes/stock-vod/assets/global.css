@@ -327,6 +327,8 @@ body.sv-has-bottom-bar {
 .sv-lightbox__dialog {
 	position: relative;
 	width: min(960px, 100%);
+	max-height: calc(100dvh - 32px);   /* 낮은 화면·가로 모드에서도 닫기 접근 가능 */
+	overflow-y: auto;
 	padding: 16px;
 }
 .sv-lightbox__frame {
@@ -347,8 +349,8 @@ body.sv-has-bottom-bar {
 }
 .sv-lightbox__close {
 	position: absolute;
-	top: -12px;
-	right: -12px;
+	top: 8px;                    /* 다이얼로그 안쪽 배치 — 화면 밖으로 밀리지 않음 */
+	right: 8px;
 	width: 44px;                 /* 최소 터치 영역 */
 	height: 44px;
 	border: 1px solid var(--sv-border);

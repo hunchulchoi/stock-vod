@@ -69,8 +69,9 @@ grep -q 'sv-badge' <<< "$HTML" && ok "난이도/무료 배지" || bad "배지 �
 grep -q 'data-video=' <<< "$HTML" && ok "카드에 영상 URL 데이터" || bad "data-video 없음"
 grep -q 'sv-lightbox' <<< "$HTML" && ok "라이트박스 마크업" || bad "라이트박스 없음"
 grep -q 'role="dialog"' <<< "$HTML" && ok "dialog 역할" || bad "role=dialog 없음"
+# enqueue 여부는 실제 HTML에 스크립트 태그가 있는지로 확인
+grep -q 'lightbox.js' <<< "$HTML" && ok "라이트박스 JS enqueue" || bad "lightbox.js 미로드(HTML)"
 JS=$(curl -s "$BASE_URL/wp-content/plugins/stock-vod-core/assets/lightbox.js" || true)
-grep -q 'sv-lightbox' <<< "$JS" && ok "라이트박스 JS" || bad "lightbox.js 없음"
 grep -q 'Escape' <<< "$JS" && ok "Esc 닫기" || bad "Esc 처리 없음"
 grep -q 'focus' <<< "$JS" && ok "포커스 관리" || bad "포커스 관리 없음"
 grep -q 'sv-lightbox' <<< "$CSS" && ok "라이트박스 스타일" || bad "라이트박스 CSS 없음"
