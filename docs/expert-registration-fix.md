@@ -27,8 +27,15 @@ python3 scripts/verify-ux.py
 
 독립 `codex exec -s read-only` 리뷰의 2개 지적을 반영했다. 첫 요청에서 WordPress가 캐시한 영어 locale도 한국어로 전환하고, 번역팩이 없을 때 공개 locale 훅으로 등록 폼 번역과 HTML 언어를 보장한다. 테스트에서는 다른 기본 페이지·홈 본문·상품 분류·데모 메타까지 저장하고 복원한다. 수동 한국어 전환 없이 첫 요청 및 번역팩 부재 테스트를 추가해 통과했다.
 
-Plane 작업 이슈: `81fb1a60-219d-4632-8394-efd7d582d18f`. 운영 반영 결과는 배포 검증 후 기록한다.
+Plane 작업 이슈: `81fb1a60-219d-4632-8394-efd7d582d18f`. 작업 페이지: `b8b4ebcb-b4c0-4c57-8365-c74aba9ec51d`.
 
 운영 검증에서 추가로 확인한 WordPress 제약: 한국어 번역팩이 없으면 `sanitize_option('WPLANG')`이 `ko_KR` 저장을 거부한다. `v0.2.1`의 등록 차단 해제 후에도 다음 요청이 영어로 복귀해, `sv_frontend_locale`을 저장하고 공개 `locale`/`determine_locale` 훅에서 적용하도록 `v0.2.2`를 보완했다. 관리 화면의 사용자 언어는 유지한다. 테스트는 번역팩 목록·빈 WPLANG·다음 요청의 영어 캐시까지 재현한다.
 
 한국어 공식 번역팩 설치는 `scripts/configure-ux.sh` 또는 운영 WP-CLI에서 실행한다. 이 마이그레이션은 공개 요청에서 외부 번역팩을 다운로드하지 않는다.
+
+## 운영 완료
+
+- `main`과 `v0.2.2` 태그 푸시 완료. 구현 커밋: `fd9f554`, 언어 지속성 보완: `9d94a3e`.
+- 운영 `https://stock-cafe.devfor.link/instructor-registration/` HTTP 200, `lang=ko-KR`, 실제 전문가 등록 폼과 한글 제목·필드·제출 버튼 확인. 새 HTTP 요청에서도 유지됨을 확인했다.
+- 실제 Chrome 390px·1440px에서 영문 접근 오류가 없고 한글 등록 폼이 표시되며 가로 넘침이 없다. 모바일 전체 화면 스크린샷을 육안 검수했다.
+- 이 검증에서 실제 운영 회원을 생성하거나 입점을 자동 승인하지 않았다.
