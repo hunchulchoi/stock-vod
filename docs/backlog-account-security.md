@@ -51,3 +51,7 @@ node scripts/verify-account-security.cjs
 - `scripts/test-account-security.php`
 - `scripts/verify-account-security.cjs`
 - 코어 플러그인의 새 모듈 `require_once` 연결
+
+## 운영 확인
+
+v0.2.16 공개 운영 요청에서 비회원 사용자 API 401, 작성자 조회와 사용자 사이트맵 404, 사용자 사이트맵 제거 및 PHP 버전 헤더 제거를 확인했다. 실제 두 브라우저 로그인·세션 종료·보관함 메뉴와 기존 URL 이동은 로컬 임시 계정으로 검증했고 운영에 시험 계정·주문은 생성하지 않았다.

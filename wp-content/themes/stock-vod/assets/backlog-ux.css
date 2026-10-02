@@ -27,3 +27,8 @@ body .tutor-learning-header button, body .tutor-learning-header a { min-width: 4
 }
 
 body .tutor-learning-page .tutor-expand-btn { min-width: 44px; min-height: 44px; color: var(--sv-text-primary); }
+/* Compact attribution is a readable stack even inside Tutor's flex metadata. */
+body .tutor-card-body .sv-video-source--compact { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 0; border: 0; background: transparent; }
+body .tutor-card-body .sv-video-source--compact .sv-badge { flex: 0 0 auto; white-space: nowrap; }
+body .tutor-card-body .sv-video-source--compact p { width: 100%; margin: 4px 0 0; font-size: 14px; line-height: 1.5; }
+body .tutor-card-body .sv-video-source--compact a { flex: 0 0 auto; white-space: nowrap; margin: 0; font-size: 14px; line-height: 1.5; }

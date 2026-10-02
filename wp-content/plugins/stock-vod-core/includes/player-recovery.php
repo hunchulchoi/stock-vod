@@ -3,10 +3,10 @@
 defined( 'ABSPATH' ) || exit;
 
 add_action( 'wp_enqueue_scripts', function () {
-	wp_enqueue_style( 'sv-player-recovery', get_stylesheet_directory_uri() . '/assets/player-recovery.css', [ 'stock-vod-ux' ], '0.2.16' );
+	wp_enqueue_style( 'sv-player-recovery', get_stylesheet_directory_uri() . '/assets/player-recovery.css', [ 'stock-vod-ux' ], '0.2.17' );
 	// Load recovery independently so a blocked SDK cannot prevent the timeout guidance.
 	wp_enqueue_script( 'sv-vimeo-sdk', 'https://player.vimeo.com/api/player.js', [], null, [ 'in_footer' => true, 'strategy' => 'async' ] );
-	wp_enqueue_script( 'sv-player-recovery', plugins_url( 'assets/player-recovery.js', dirname( __DIR__ ) . '/stock-vod-core.php' ), [], '0.2.16', true );
+	wp_enqueue_script( 'sv-player-recovery', plugins_url( 'assets/player-recovery.js', dirname( __DIR__ ) . '/stock-vod-core.php' ), [], '0.2.17', true );
 	$id = get_queried_object_id();
 	if ( 'lesson' === get_post_type( $id ) ) { $id = sv_lesson_course_id( $id ); }
 	$source = sv_public_vimeo_source_data( $id );
