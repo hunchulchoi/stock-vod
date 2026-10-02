@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Stock VOD Core
  * Description: 주식 교육 VOD·전자책 플랫폼 커스텀 기능 — WooCommerce 디지털 상품 결제 필드 정리 (TASK-0203)
- * Version: 0.2.17
+ * Version: 0.2.18
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -328,7 +328,7 @@ add_action( 'wp_enqueue_scripts', function () {
 		'sv-lightbox',
 		plugins_url( 'assets/lightbox.js', __FILE__ ),
 		[],
-		'0.2.17',
+		'0.2.18',
 		true
 	);
 } );

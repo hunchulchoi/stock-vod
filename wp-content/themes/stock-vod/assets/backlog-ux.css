@@ -32,3 +32,7 @@ body .tutor-card-body .sv-video-source--compact { display: flex; flex-direction:
 body .tutor-card-body .sv-video-source--compact .sv-badge { flex: 0 0 auto; white-space: nowrap; }
 body .tutor-card-body .sv-video-source--compact p { width: 100%; margin: 4px 0 0; font-size: 14px; line-height: 1.5; }
 body .tutor-card-body .sv-video-source--compact a { flex: 0 0 auto; white-space: nowrap; margin: 0; font-size: 14px; line-height: 1.5; }
+/* Match Tutor's nested header selectors so the target cannot shrink to 40px. */
+body .tutor-learning-page .tutor-learning-header .tutor-learning-header-back { flex: 0 0 44px; width: 44px; margin-inline-end: 8px; }
+body .tutor-learning-page .tutor-learning-header .tutor-learning-header-back .tutor-btn,
+body .tutor-learning-page .tutor-learning-header .tutor-learning-header-toggle-mobile .tutor-btn { min-width: 44px; min-height: 44px; width: 44px; height: 44px; }

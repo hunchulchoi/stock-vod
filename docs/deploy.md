@@ -64,3 +64,5 @@ curl -s http://127.0.0.1:18090/wp-login.php -o /dev/null -w '%{http_code}'
 - 업로드: `woocommerce_uploads` 직접 접근은 nginx `^~` deny — WooCommerce 다운로드 경유만 허용
 - 이미지 배포 후 코어 플러그인의 버전별 UX 설정이 최초 요청에서 실행된다. 한국어·회원가입·기본 제목 설정이 bootstrap 실행 여부에 의존하지 않는다. 적용 후 운영자 설정은 매 요청 덮어쓰지 않는다. [전문가 입점 수정 기록](expert-registration-fix.md) 참고.
 - 전자책 공개 화면은 `sv_storefront_setup_version=1` 최초 적용으로 Woo 기본 coming-soon을 해제한다. 이후 운영자가 설정한 준비 중/점검 상태는 보존한다. [전자책 및 전문가 폼 기록](commerce-form-polish.md) 참고.
+
+상태 확인은 로컬 `/?rest_route=/`를 사용한다. 로그인 화면처럼 외부 HTTPS로 리다이렉트하는 경로는 정상 내부 서버를 unhealthy로 잘못 판정할 수 있어 상태 확인에 사용하지 않는다.
