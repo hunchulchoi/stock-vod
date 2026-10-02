@@ -85,16 +85,36 @@ foreach ( get_posts( ["post_type"=>"topics","post_parent"=>sv_find_demo_course()
   foreach ( get_posts( ["post_type"=>"lesson","post_parent"=>$t,"fields"=>"ids"] ) as $l )
     if ( "1" !== (string) get_post_meta( $l, "sv_lesson_free", true ) ) { echo sv_lesson_open( $uid, $l )["ok"] ? "reopen-ok" : "BAD"; exit; }' 2>/dev/null | grep -q reopen-ok \
   && ok "기시청 강의 재오픈 허용(한도 제외)" || bad "재오픈 거절"
-# 진도 표시 → 진도율 상승
+# 진도 표시 → 진도율 상승 (기존 진도 초기화 후 실측)
 wp eval '
 $uid = (int) get_user_by("login","demostudent")->ID;
 wp_set_current_user( $uid );
-$lid = sv_find_demo_lesson( false );
+delete_user_meta( $uid, "sv_progress_" . sv_find_demo_course() );
+$lid = sv_find_demo_lesson( false );   // 무료 강의 — 게이트 없이 완료 가능
 $req = new WP_REST_Request( "POST", "/sv/v1/progress" );
 $req->set_param( "lesson_id", $lid );
 $res = rest_do_request( $req )->get_data();
 echo ( $res["ok"] ?? false ) && $res["pct"] > 0 ? "pct-ok" : "BAD";' 2>/dev/null | grep -q pct-ok \
   && ok "수강 완료 → 진도율 반영" || bad "진도율 미반영"
+# 게이트 미통과 유료 강의 완료 차단 (한도 테스트에서 4번째 강의는 미오픈 상태)
+wp eval '
+$uid = (int) get_user_by("login","demostudent")->ID;
+wp_set_current_user( $uid );
+$cid = sv_find_demo_course();
+$ids = [];
+foreach ( get_posts( ["post_type"=>"topics","post_parent"=>$cid,"fields"=>"ids"] ) as $t )
+  foreach ( get_posts( ["post_type"=>"lesson","post_parent"=>$t,"fields"=>"ids"] ) as $l )
+    if ( "1" !== (string) get_post_meta( $l, "sv_lesson_free", true )
+         && ! in_array( $l, sv_watch_today( $uid ), true ) ) { $ids[] = $l; }
+if ( ! $ids ) { echo "BAD"; exit; }
+$req = new WP_REST_Request( "POST", "/sv/v1/progress" );
+$req->set_param( "lesson_id", $ids[0] );
+$res = rest_do_request( $req );
+echo $res->get_status() === 403 ? "deny-ok" : "BAD";' 2>/dev/null | grep -q deny-ok \
+  && ok "미오픈 유료 강의 완료 차단" || bad "미오픈 강의 완료 허용"
+# 익명 progress 거부
+CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE_URL/wp-json/sv/v1/progress" -H 'Content-Type: application/json' -d '{"lesson_id":1}')
+{ [ "$CODE" = "401" ] || [ "$CODE" = "403" ]; } && ok "비로그인 완료 거부($CODE)" || bad "익명 완료 상태 $CODE"
 wp eval 'echo get_option("sv_daily_limit");' 2>/dev/null | grep -q '[0-9]' \
   && ok "일일 한도 옵션 존재 (sv_daily_limit)" || bad "sv_daily_limit 없음"
 

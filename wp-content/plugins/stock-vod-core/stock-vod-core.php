@@ -309,7 +309,28 @@ function sv_watch_today( int $uid ): array {
 	return is_array( $w ) ? $w : [];
 }
 
-/** 강의 오픈 판정: 권한 → 일일 한도(무료 맛보기는 한도 제외) → 영상 URL 발급 */
+/**
+ * 짧은 임계구역 잠금 — add_option은 옵션명 유니크라 원자적이다.
+ * 잠금 실패(동시 요청 진행 중) 또는 30초 이상된 잠금은 정리 후 반환.
+ */
+function sv_with_lock( string $key, callable $fn ) {
+	$lock = 'sv_lock_' . $key;
+	$held = get_option( $lock );
+	if ( $held && ( time() - (int) $held ) < 30 ) {
+		return null;    // 다른 요청 처리 중
+	}
+	delete_option( $lock );
+	if ( ! add_option( $lock, (string) time(), '', 'no' ) ) {
+		return null;
+	}
+	try {
+		return $fn();
+	} finally {
+		delete_option( $lock );
+	}
+}
+
+/** 강의 오픈 판정: 권한 → 영상 존재 → 일일 한도(무료 맛보기 제외) → URL 발급 */
 function sv_lesson_open( int $uid, int $lesson_id ): array {
 	$lesson = get_post( $lesson_id );
 	if ( ! $lesson || 'lesson' !== $lesson->post_type ) {
@@ -319,11 +340,31 @@ function sv_lesson_open( int $uid, int $lesson_id ): array {
 	if ( ! sv_lesson_access( $lesson_id, $course_id ) ) {
 		return [ 'ok' => false, 'message' => '이용 권한이 없습니다. 구매 후 이용 가능합니다.' ];
 	}
+	// 영상 존재 확인을 한도 차감보다 먼저 — 실패 재생에 할당량 소비 방지
+	$video = get_post_meta( $lesson_id, 'sv_video_url', true );
+	if ( ! $video ) {
+		return [ 'ok' => false, 'message' => '영상이 아직 등록되지 않았습니다.' ];
+	}
 	$is_free = '1' === (string) get_post_meta( $lesson_id, 'sv_lesson_free', true );
 	if ( ! $is_free ) {
-		$limit   = max( 1, (int) get_option( 'sv_daily_limit', 3 ) );
-		$watched = sv_watch_today( $uid );
-		if ( ! in_array( $lesson_id, $watched, true ) && count( $watched ) >= $limit ) {
+		$limit = max( 1, (int) get_option( 'sv_daily_limit', 3 ) );
+		// 조회→판정→기록을 잠금으로 원자화 — 동시 요청 한도 우회 방지
+		$granted = sv_with_lock( "watch_{$uid}", function () use ( $uid, $lesson_id, $limit ) {
+			$watched = sv_watch_today( $uid );
+			if ( in_array( $lesson_id, $watched, true ) ) {
+				return true;    // 기시청 강의 재오픈은 한도 제외
+			}
+			if ( count( $watched ) >= $limit ) {
+				return false;
+			}
+			$watched[] = $lesson_id;
+			update_user_meta( $uid, sv_watch_key( $uid ), $watched );
+			return true;
+		} );
+		if ( null === $granted ) {
+			return [ 'ok' => false, 'message' => '처리 중입니다. 잠시 후 다시 시도해 주세요.' ];
+		}
+		if ( false === $granted ) {
 			return [
 				'ok'       => false,
 				'limit'    => true,
@@ -332,29 +373,31 @@ function sv_lesson_open( int $uid, int $lesson_id ): array {
 				'reset_at' => gmdate( 'c', strtotime( 'tomorrow 00:00:00' ) ),
 			];
 		}
-		$watched[] = $lesson_id;
-		update_user_meta( $uid, sv_watch_key( $uid ), array_unique( $watched ) );
-	}
-	$video = get_post_meta( $lesson_id, 'sv_video_url', true );
-	if ( ! $video ) {
-		return [ 'ok' => false, 'message' => '영상이 아직 등록되지 않았습니다.' ];
 	}
 	return [ 'ok' => true, 'video' => $video, 'title' => $lesson->post_title, 'lesson_id' => $lesson_id ];
 }
 
-function sv_course_progress( int $uid, int $course_id ): array {
-	$done = get_user_meta( $uid, 'sv_progress_' . $course_id, true );
-	$done = is_array( $done ) ? $done : [];
-	$total = 0;
+function sv_course_lesson_ids( int $course_id ): array {
+	$ids = [];
 	foreach ( get_posts( [
 		'post_type' => 'topics', 'post_parent' => $course_id,
 		'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids',
 	] ) as $t ) {
-		$total += count( get_posts( [
+		$ids = array_merge( $ids, get_posts( [
 			'post_type' => 'lesson', 'post_parent' => $t,
 			'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids',
 		] ) );
 	}
+	return array_map( 'intval', $ids );
+}
+
+function sv_course_progress( int $uid, int $course_id ): array {
+	$done    = get_user_meta( $uid, 'sv_progress_' . $course_id, true );
+	$done    = is_array( $done ) ? $done : [];
+	$valid   = sv_course_lesson_ids( $course_id );
+	// 삭제·비공개·이동된 강의 기록은 분자에서 제외 — 100% 초과 방지
+	$done    = array_intersect_key( $done, array_flip( $valid ) );
+	$total   = count( $valid );
 	return [
 		'done'   => $done,
 		'total'  => $total,
@@ -372,7 +415,7 @@ add_action( 'rest_api_init', function () {
 		'permission_callback' => 'is_user_logged_in',
 		'args'                => [ 'lesson_id' => [ 'required' => true, 'type' => 'integer' ] ],
 	] );
-	// 수강 완료 표시 → 진도율 반환
+	// 수강 완료 표시 → 진도율 반환 (유료 강의는 오늘 실제 오픈한 강의만)
 	register_rest_route( 'sv/v1', '/progress', [
 		'methods'             => 'POST',
 		'callback'            => function ( WP_REST_Request $r ) {
@@ -382,13 +425,23 @@ add_action( 'rest_api_init', function () {
 			if ( ! sv_lesson_access( $lesson_id, $course_id ) ) {
 				return new WP_Error( 'forbidden', '권한 없음', [ 'status' => 403 ] );
 			}
-			$key  = 'sv_progress_' . $course_id;
-			$done = get_user_meta( $uid, $key, true );
-			$done = is_array( $done ) ? $done : [];
-			$done[ $lesson_id ] = time();
-			update_user_meta( $uid, $key, $done );
-			$p = sv_course_progress( $uid, $course_id );
-			return rest_ensure_response( [ 'ok' => true, 'pct' => $p['pct'], 'done' => array_keys( $done ) ] );
+			// 게이트를 거치지 않은 직접 완료 POST 차단 — 유료 강의는 오늘 시청 기록 필요
+			$is_free = '1' === (string) get_post_meta( $lesson_id, 'sv_lesson_free', true );
+			if ( ! $is_free && ! in_array( $lesson_id, sv_watch_today( $uid ), true ) ) {
+				return new WP_Error( 'not_opened', '먼저 강의를 재생해 주세요.', [ 'status' => 403 ] );
+			}
+			$p = sv_with_lock( "progress_{$uid}_{$course_id}", function () use ( $uid, $lesson_id, $course_id ) {
+				$key  = 'sv_progress_' . $course_id;
+				$done = get_user_meta( $uid, $key, true );
+				$done = is_array( $done ) ? $done : [];
+				$done[ $lesson_id ] = time();
+				update_user_meta( $uid, $key, $done );
+				return sv_course_progress( $uid, $course_id );
+			} );
+			if ( null === $p ) {
+				return new WP_Error( 'busy', '처리 중입니다. 잠시 후 다시 시도해 주세요.', [ 'status' => 409 ] );
+			}
+			return rest_ensure_response( [ 'ok' => true, 'pct' => $p['pct'], 'done' => array_keys( $p['done'] ) ] );
 		},
 		'permission_callback' => 'is_user_logged_in',
 		'args'                => [ 'lesson_id' => [ 'required' => true, 'type' => 'integer' ] ],

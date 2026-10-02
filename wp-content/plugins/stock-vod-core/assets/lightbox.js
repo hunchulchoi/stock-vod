@@ -85,11 +85,12 @@ document.addEventListener( 'DOMContentLoaded', () => {
 	// 수강 완료 표시 → 진도율·행 배지 갱신
 	doneBtn.addEventListener( 'click', async () => {
 		if ( ! curLesson ) return;
+		const lid = curLesson;   // 응답 도착 전 다른 강의로 바뀔 수 있어 고정
 		doneBtn.disabled = true;
-		const res = await api( 'progress', { lesson_id: curLesson } ).catch( () => null );
+		const res = await api( 'progress', { lesson_id: lid } ).catch( () => null );
 		doneBtn.disabled = false;
 		if ( res && res.ok ) {
-			document.querySelectorAll( `[data-lesson-id="${ curLesson }"]` ).forEach( ( el ) => {
+			document.querySelectorAll( `[data-lesson-id="${ lid }"]` ).forEach( ( el ) => {
 				el.classList.add( 'sv-lesson--done' );
 				const meta = el.querySelector( '.sv-lesson__meta' );
 				if ( meta && ! meta.querySelector( '.sv-badge--done' ) ) {
