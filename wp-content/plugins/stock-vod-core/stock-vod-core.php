@@ -95,6 +95,28 @@ function sv_render_ebook_library(): string {
 add_shortcode( 'sv_ebook_library', 'sv_render_ebook_library' );
 
 /* ==========================================================================
+ * TASK-0503: 전자책 DRM 고지 + 다운로드 보안 안내
+ * DESIGN.md §6.4 — 워터마크 안내는 실제 삽입 시에만 표시. 현재는
+ * 개인 라이선스 고지 + 횟수/기한 + 다운로드 로그 기록 안내를 표시한다.
+ * ========================================================================== */
+
+add_action( 'woocommerce_single_product_summary', function () {
+	global $product;
+	if ( ! $product || ! $product->is_downloadable() ) {
+		return;
+	}
+	$limit  = $product->get_download_limit();
+	$expiry = $product->get_download_expiry();
+	$terms  = ( $limit > 0 ? "다운로드 {$limit}회" : '다운로드 무제한' )
+		. ( $expiry > 0 ? " · 구매 후 {$expiry}일" : '' );
+	echo '<div class="sv-notice sv-drm">'
+		. '<strong>전자책 이용 조건</strong>'
+		. '<p>본 전자책은 구매자 본인의 개인 이용 라이선스입니다. 계정 공유·재배포·재판매는 금지되며, '
+		. '모든 다운로드는 계정·시각·IP가 기록됩니다. (' . esc_html( $terms ) . ')</p>'
+		. '</div>'; // phpcs:ignore — esc_* 처리된 내부 마크업
+}, 25 );
+
+/* ==========================================================================
  * TASK-0301: 최상단 실시간 증시 전광판 (자체 티커 — 한국식 상승 적/하락 청)
  * ARCHTECT.md §4-1: KOSPI, KOSDAQ, NASDAQ, S&P 500, 미니 나스닥·항셍 선물
  * 데이터: Yahoo Finance chart API(지연 시세) 서버사이드 프록시 + 60초 캐시.

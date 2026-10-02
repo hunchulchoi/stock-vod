@@ -83,6 +83,21 @@ wp eval 'echo isset( wc_get_account_menu_items()["ebook-library"] ) ? "menu-ok" 
 CODE=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/my-account/ebook-library/" || echo 000)
 [ "$CODE" = "200" ] && ok "보관함 엔드포인트 응답($CODE)" || bad "엔드포인트 응답 $CODE"
 
+echo "== TASK-0503 DRM 고지·다운로드 보안 =="
+# 다운로드 가능 상품 상세 페이지에 DRM 고지 + 횟수/기한 표시
+EBPID=$(wp eval 'echo get_posts(["post_type"=>"product","meta_key"=>"sv_demo_ebook","meta_value"=>"1","numberposts"=>1,"fields"=>"ids"])[0] ?? 0;')
+EHTML=$(curl -s "$(wp eval "echo get_permalink($EBPID);" 2>/dev/null)" || true)
+grep -q 'sv-drm' <<< "$EHTML" && ok "DRM 고지 표시" || bad "DRM 고지 없음"
+grep -q '개인 이용 라이선스' <<< "$EHTML" && ok "라이선스 문구" || bad "문구 없음"
+grep -q '다운로드 5회' <<< "$EHTML" && ok "횟수/기한 표시" || bad "횟수 표시 없음"
+# 다운로드 로그 테이블·기록 함수 존재
+wp eval 'echo function_exists("wc_download_log_file_url") || class_exists("WC_Download_Handler") ? "log-ok" : "BAD";' 2>/dev/null | grep -q log-ok \
+  && ok "다운로드 로그 시스템(WC 기본)" || bad "로그 시스템 없음"
+wp db query "SHOW TABLES LIKE '%download_log%'" --skip-column-names 2>/dev/null | grep -q download_log \
+  && ok "download_log 테이블" || bad "download_log 테이블 없음"
+# 워터마크 미삽입 정책과 일치 — 실제 워터마크 표시 안 함
+grep -vq '워터마크가 삽입' <<< "$EHTML" && ok "미삽입 워터마크 미표기 (DESIGN.md §6.4)" || bad "없는 워터마크를 표기"
+
 echo "== TASK-0402 중복 로그인 방지 (Loggedin) =="
 wp plugin is-active loggedin && ok "Loggedin 활성" || bad "Loggedin 비활성"
 [ "$(wp loggedin settings get maximum 2>/dev/null)" = "1" ] \

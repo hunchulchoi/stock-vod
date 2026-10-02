@@ -532,6 +532,23 @@ body.sv-has-bottom-bar {
 }
 .sv-lightbox__actions { margin-top: 12px; text-align: right; }
 
+/* --- TASK-0503: DRM 고지 · 보관함 목록 --- */
+.sv-notice {
+	padding: 16px 20px;
+	background: var(--sv-surface-active);
+	border: 1px solid var(--sv-border);
+	border-left: 3px solid var(--sv-promotion);
+	border-radius: var(--sv-radius-btn);
+	font-size: 14px;
+	color: var(--sv-text-secondary);
+}
+.sv-notice strong { color: var(--sv-text-primary); display: block; margin-bottom: 4px; }
+.sv-notice p { margin: 0; }
+.sv-library__list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.sv-library__item { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.sv-library__item .sv-card__title { flex: 1 1 100%; }
+.sv-library__item .sv-card__meta { margin-right: auto; }
+
 /* 입력 폼 */
 .sv-input {
 	min-height: 48px;

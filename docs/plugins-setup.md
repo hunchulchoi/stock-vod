@@ -67,3 +67,8 @@ Woo: `shop`, `cart`, `checkout`, `my-account` / Tutor: `dashboard`, `student-reg
 - 보관함은 `wc_get_customer_download_permissions()`(stdClass 행) 전체 조회 + `wc_get_customer_available_downloads()`의 URL 매핑 — 소진/만료 건도 상태 표시
 - 데모 주문에 `billing_email` 필수 (다운로드 인증 요건)
 - 데모 회원 계정 시드(demostudent/demostudent2)를 seed-demo.sh로 이동
+
+## 전자책 DRM 고지 (TASK-0503)
+
+- 다운로드 가능 상품 상세에 `sv-notice` 고지: 개인 이용 라이선스, 계정 공유·재배포·재판매 금지, 다운로드마다 계정·시각·IP 기록(woocommerce_download_log), 상품별 횟수·기한 표기
+- 워터마크 삽입은 미구현 — DESIGN.md §6.4에 따라 없는 기능은 표기하지 않음. 실제 워터마크는 PDF 라이브러리(예: 서버사이드 스탬핑) 도입이 필요한 별도 결정 사항
