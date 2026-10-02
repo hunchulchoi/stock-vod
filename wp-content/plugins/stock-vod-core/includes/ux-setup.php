@@ -69,3 +69,11 @@ function sv_maybe_configure_ux(): void {
 }
 // Taxonomies and shortcodes are registered; setup precedes frontend rendering/POST handlers.
 add_action( 'init', 'sv_maybe_configure_ux', 20 );
+
+/** Initial storefront launch; later operator maintenance choices remain authoritative. */
+function sv_maybe_open_storefront(): void {
+	if ( '1' === get_option( 'sv_storefront_setup_version' ) ) { return; }
+	update_option( 'woocommerce_coming_soon', 'no' );
+	update_option( 'sv_storefront_setup_version', '1', false );
+}
+add_action( 'init', 'sv_maybe_open_storefront', 21 );

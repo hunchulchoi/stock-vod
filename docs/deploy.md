@@ -64,3 +64,4 @@ curl -s http://127.0.0.1:18090/wp-login.php -o /dev/null -w '%{http_code}'
 - `wp-config.php`는 DB/설정 env fingerprint가 바뀔 때만 재생성 (salt 재발급으로 세션 깨짐 방지)
 - 업로드: `woocommerce_uploads` 직접 접근은 nginx `^~` deny — WooCommerce 다운로드 경유만 허용
 - 이미지 배포 후 코어 플러그인의 버전별 UX 설정이 최초 요청에서 실행된다. 한국어·회원가입·기본 제목 설정이 bootstrap 실행 여부에 의존하지 않는다. 적용 후 운영자 설정은 매 요청 덮어쓰지 않는다. [전문가 입점 수정 기록](expert-registration-fix.md) 참고.
+- 전자책 공개 화면은 `sv_storefront_setup_version=1` 최초 적용으로 Woo 기본 coming-soon을 해제한다. 이후 운영자가 설정한 준비 중/점검 상태는 보존한다. [전자책 및 전문가 폼 기록](commerce-form-polish.md) 참고.

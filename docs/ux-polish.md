@@ -70,3 +70,7 @@ CSS 20개, HTTP 한글/동선 6개, PHP 상태 렌더 10개, RSS 7개 검사 통
 - Plane 작업 이슈: `c4ad4d2b-df2c-494d-927f-e706c3eb3da2` — 검증·검수 결과 댓글 등록, Done.
 - Plane 작업 문서: `b5883378-8613-43c1-962d-be5f55fa43d6`.
 - 기존 디자인 가이드 페이지 `c4aeaf24-f06e-42e5-9886-906d5dfdbf92`도 최신 `DESIGN.md`로 갱신했다.
+
+## 운영 전자책·전문가 폼 보완
+
+WooCommerce의 영문 coming-soon 차단과 Astra 모바일 2열 충돌을 해결하고 전문가 등록 폼의 정렬·라벨·입력 크기·비밀번호 조작을 보완했다. [전자책 및 전문가 폼 수정 기록](commerce-form-polish.md)에 실제 화면과 제출 검증을 기록했다.

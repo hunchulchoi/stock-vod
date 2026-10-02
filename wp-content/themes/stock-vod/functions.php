@@ -6,7 +6,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'STOCK_VOD_VERSION', '0.2.2' );
+define( 'STOCK_VOD_VERSION', '0.2.3' );
 
 add_action( 'wp_enqueue_scripts', function () {
 	// Pretendard Variable (CDN)
@@ -148,3 +148,34 @@ add_filter( 'ngettext_tutor', function ( $translated, $single ) {
 	return ! is_admin() && 'ko_KR' === determine_locale() && '%1$s of %2$s %3$s' === $single ? '전체 %2$s %3$s 중 %1$s 완료' : $translated;
 }, 10, 2 );
 add_filter( 'tutor_theme_header_selector', function () { return '.sv-header'; } );
+
+add_filter( 'body_class', function ( array $classes ): array {
+	$post = get_queried_object();
+	if ( $post instanceof WP_Post && has_shortcode( $post->post_content, 'tutor_instructor_registration_form' ) ) { $classes[] = 'sv-expert-registration'; }
+	return $classes;
+} );
+add_action( 'tutor_before_instructor_reg_form', function () {
+	echo '<div class="sv-form-intro"><h2>전문가 입점 신청</h2><p>투자 경험을 강의와 전자책으로 나눠 주세요. 계정을 등록하면 입점 신청을 검토합니다.</p><p class="sv-form-intro__note">모든 항목을 입력해 주세요.</p></div>';
+} );
+
+// Image deployments may not include the official WooCommerce language pack yet.
+add_filter( 'gettext_woocommerce', function ( $translated, $text ) {
+	if ( is_admin() || 'ko_KR' !== determine_locale() ) { return $translated; }
+	$labels = [ 'Add to cart' => '장바구니 담기', 'Read more' => '자세히 보기', 'Select options' => '옵션 선택',
+		'Showing the single result' => '전자책 1개',
+		'Default sorting' => '기본 정렬', 'Sort by popularity' => '인기순', 'Sort by average rating' => '평점순', 'Sort by latest' => '최신순',
+		'Sort by price: low to high' => '낮은 가격순', 'Sort by price: high to low' => '높은 가격순',
+		'Description' => '상세 설명', 'Additional information' => '추가 정보', 'Reviews (%d)' => '후기 (%d)',
+		'Related products' => '함께 보면 좋은 전자책', 'Category:' => '분야:', 'SKU:' => '상품 번호:',
+		'No products were found matching your selection.' => '등록된 전자책을 준비하고 있습니다.', 'Quantity' => '수량',
+	];
+	return $labels[ $text ] ?? $translated;
+}, 10, 2 );
+add_filter( 'ngettext_woocommerce', function ( $translated, $single ) {
+	if ( is_admin() || 'ko_KR' !== determine_locale() ) { return $translated; }
+	$labels = [ 'Showing all %d result' => '전자책 %d개',
+		'Showing %1$d&ndash;%2$d of %3$d result' => '전체 %3$d개 중 %1$d–%2$d개',
+		'Category:' => '분야:',
+	];
+	return $labels[ $single ] ?? $translated;
+}, 10, 2 );
