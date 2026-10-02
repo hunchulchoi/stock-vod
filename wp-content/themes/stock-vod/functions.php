@@ -77,6 +77,10 @@ function sv_navigation_anchor( array $item, string $class = '' ): string {
 // Keep the front page focused on its hero rather than a redundant “홈” heading.
 add_filter( 'astra_the_title_enabled', function ( $enabled ) { return is_front_page() ? false : $enabled; } );
 add_filter( 'woocommerce_page_title', function ( $title ) { return is_shop() ? '전자책' : $title; } );
+add_filter( 'document_title_parts', function ( array $parts ): array {
+	if ( is_post_type_archive( 'courses' ) ) { $parts['title'] = '투자 강의'; }
+	return $parts;
+} );
 add_filter( 'woocommerce_breadcrumb_defaults', function ( array $defaults ): array { $defaults['home'] = '홈'; return $defaults; } );
 
 // Korean packs are primary; supplement untranslated Tutor frontend strings only.
@@ -238,4 +242,3 @@ add_action( 'wp_head', function () {
 		echo '<link rel="apple-touch-icon" href="' . $uri . '/assets/favicon.png">' . "\n";
 	}
 }, 1 );
-
