@@ -27,6 +27,9 @@ for src in /opt/stock-vod/plugins/*/; do
 	sync_directory "${src%/}" "/var/www/html/wp-content/plugins/$(basename "$src")"
 done
 
+# named volume의 uploads는 root 소유로 생성된다 — www-data가 쓸 수 있게 교정.
+chown -R www-data:www-data /var/www/html/wp-content/uploads 2>/dev/null || true
+
 config_fingerprint="$({
 	printf '%s\0' \
 		"${WORDPRESS_DB_HOST:-}" \
