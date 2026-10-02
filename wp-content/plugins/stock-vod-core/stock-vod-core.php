@@ -54,20 +54,40 @@ function sv_render_ebook_library(): string {
 		return '<section class="sv-library"><p class="sv-card__meta">로그인 후 전자책 보관함을 이용할 수 있습니다.</p>'
 			. '<a class="sv-btn sv-btn--primary" href="' . esc_url( wp_login_url() ) . '">로그인</a></section>';
 	}
-	$downloads = wc_get_customer_available_downloads( get_current_user_id() );
-	if ( ! $downloads ) {
+	// 소진·만료 건도 보관함에 상태로 표시해야 하므로 "전체 권한"(stdClass 행)을 조회하고,
+	// 이용 가능 건의 다운로드 URL은 available_downloads 배열에서 꺼내 매핑한다.
+	$perms = wc_get_customer_download_permissions( get_current_user_id() );
+	if ( ! $perms ) {
 		return '<section class="sv-library"><p class="sv-card__meta">보관함이 비어 있습니다. 전자책을 구매하면 여기에 표시됩니다.</p>'
 			. '<a class="sv-btn sv-btn--primary" href="' . esc_url( wc_get_page_permalink( 'shop' ) ) . '">전자책 둘러보기</a></section>';
 	}
+	$urls = [];
+	foreach ( wc_get_customer_available_downloads( get_current_user_id() ) as $a ) {
+		$urls[ $a['order_id'] . '|' . $a['download_id'] ] = $a['download_url'];
+	}
 	$out = '<section class="sv-library"><ul class="sv-library__list">';
-	foreach ( $downloads as $d ) {
-		$remain  = $d['downloads_remaining'] !== '' ? '잔여 ' . $d['downloads_remaining'] . '회' : '무제한';
-		$expires = $d['access_expires'] ? ' · 만료 ' . wp_date( 'Y-m-d', strtotime( $d['access_expires'] ) ) : '';
-		$out    .= '<li class="sv-card sv-library__item">'
-			. '<span class="sv-card__title">' . esc_html( $d['product_name'] . ' — ' . $d['download_name'] ) . '</span>'
-			. '<span class="sv-card__meta sv-num">' . esc_html( $remain . $expires ) . '</span>'
-			. '<a class="sv-btn sv-btn--primary" href="' . esc_url( $d['download_url'] ) . '">다운로드</a>'
-			. '</li>';
+	foreach ( $perms as $p ) {
+		$product = wc_get_product( (int) $p->product_id );
+		$name    = ( $product ? $product->get_name() : '전자책' );
+		$remain  = '' === (string) $p->downloads_remaining || null === $p->downloads_remaining
+			? '무제한' : '잔여 ' . (int) $p->downloads_remaining . '회';
+		$expired = $p->access_expires && strtotime( $p->access_expires ) < time();
+		$used_up = null !== $p->downloads_remaining && '' !== (string) $p->downloads_remaining
+			&& (int) $p->downloads_remaining <= 0;
+		$expires = $p->access_expires ? ' · 만료 ' . wp_date( 'Y-m-d', strtotime( $p->access_expires ) ) : '';
+		$url     = $urls[ $p->order_id . '|' . $p->download_id ] ?? '';
+
+		$out .= '<li class="sv-card sv-library__item">'
+			. '<span class="sv-card__title">' . esc_html( $name ) . '</span>'
+			. '<span class="sv-card__meta sv-num">' . esc_html( $remain . $expires ) . '</span>';
+		if ( $expired ) {
+			$out .= '<span class="sv-badge">만료됨</span><span class="sv-card__meta">문의 시 재발급 가능 여부를 확인해 주세요.</span>';
+		} elseif ( $used_up ) {
+			$out .= '<span class="sv-badge">다운로드 횟수를 모두 사용했습니다</span>';
+		} elseif ( $url ) {
+			$out .= '<a class="sv-btn sv-btn--primary" href="' . esc_url( $url ) . '">다운로드</a>';
+		}
+		$out .= '</li>';
 	}
 	return $out . '</ul></section>';
 }

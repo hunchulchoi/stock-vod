@@ -87,13 +87,28 @@ fi
 
 # 전자책 데모 상품 + 구매 완료 주문 (TASK-0502) — 멱등
 if ! wp post list --post_type=product --meta_key=sv_demo_ebook --meta_value=1 --format=count 2>/dev/null | grep -qE '[1-9]'; then
-  if ! wp eval 'file_exists("/tmp/sample.pdf") ? null : exit;' 2>/dev/null; then
-    docker cp /tmp/sample.pdf stock-vod-wpcli-1:/tmp/sample.pdf 2>/dev/null || true
-  fi
+  # 샘플 PDF가 컨테이너에 없으면 생성 후 복사
+  python3 - <<'PY'
+pdf = b"""%PDF-1.4
+1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
+2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
+3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj
+4 0 obj<</Length 90>>stream
+BT /F1 24 Tf 72 720 Td (Stock VOD - Free PDF Sample) Tj 0 -40 Td (Demo lead magnet.) Tj ET
+endstream
+endobj
+5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj
+xref
+trailer<</Root 1 0 R>>
+%%EOF"""
+open('/tmp/sample.pdf','wb').write(pdf)
+PY
+  docker cp /tmp/sample.pdf stock-vod-wpcli-1:/tmp/sample.pdf
   wp eval '
   $dir = WP_CONTENT_DIR . "/uploads/woocommerce_uploads/" . date("Y/m");
   wp_mkdir_p( $dir );
-  if ( file_exists( "/tmp/sample.pdf" ) ) copy( "/tmp/sample.pdf", $dir . "/stock-vod-guide.pdf" );
+  if ( ! file_exists( "/tmp/sample.pdf" ) ) { fwrite( STDERR, "sample.pdf 없음 — 상품 생성 중단\n" ); exit( 1 ); }
+  copy( "/tmp/sample.pdf", $dir . "/stock-vod-guide.pdf" );
   $p = new WC_Product_Simple();
   $p->set_name( "실전 차트 분석 가이드 (PDF)" );
   $p->set_status( "publish" );
@@ -114,6 +129,7 @@ if ! wp post list --post_type=product --meta_key=sv_demo_ebook --meta_value=1 --
       $o = wc_create_order();
       $o->add_product( wc_get_product( $pid ), 1 );
       $o->set_customer_id( $uid->ID );
+      $o->set_billing_email( $uid->user_email );   // 다운로드 인증에 필요
       $o->set_status( "completed" );
       $o->save();
       wc_downloadable_product_permissions( $o->get_id(), true );

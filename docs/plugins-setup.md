@@ -60,3 +60,10 @@ Woo: `shop`, `cart`, `checkout`, `my-account` / Tutor: `dashboard`, `student-reg
 - 상품별 `download_limit`/`download_expiry` (데모: 5회·30일 — 정책 확정 필요)
 - 마이페이지 `전자책 보관함` 엔드포인트(`/my-account/ebook-library/`): 잔여 횟수·만료일·다운로드 버튼 (`[sv_ebook_library]`)
 - 데모: "실전 차트 분석 가이드" 상품 + demostudent 완료 주문 시드
+
+### 리뷰 반영 (TASK-0502, 2차)
+
+- nginx 보호 경로는 `location ^~` 프리픽스로 처리 — 정적 확장자 정규식 우회 차단
+- 보관함은 `wc_get_customer_download_permissions()`(stdClass 행) 전체 조회 + `wc_get_customer_available_downloads()`의 URL 매핑 — 소진/만료 건도 상태 표시
+- 데모 주문에 `billing_email` 필수 (다운로드 인증 요건)
+- 데모 회원 계정 시드(demostudent/demostudent2)를 seed-demo.sh로 이동

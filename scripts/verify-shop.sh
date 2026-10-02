@@ -57,14 +57,31 @@ $uid = (int) get_user_by("login","demostudent")->ID;
 $d = wc_get_customer_available_downloads( $uid );
 echo count( $d );' 2>/dev/null)
 [ "${DL:-0}" -ge 1 ] && ok "구매자 다운로드 권한 ${DL}건" || bad "다운로드 권한 없음"
-# 보호 디렉터리 직접 접근 차단 (nginx)
-PROT=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/wp-content/uploads/woocommerce_uploads/" || echo ERR)
-{ [ "$PROT" = "403" ] || [ "$PROT" = "404" ]; } && ok "보호 디렉터리 직접 접근 차단($PROT)" || bad "직접 접근 허용($PROT)"
+# 보호 디렉터리 실제 파일 직접 접근 차단 (nginx ^~ — 확장자 정규식 우회 불가)
+PROTECTED_FILE=$(wp eval '
+$d = wc_get_customer_available_downloads( (int) get_user_by( "login", "demostudent" )->ID );
+echo $d ? basename( $d[0]["file"]["file"] ?? "" ) : "";' 2>/dev/null)
+YRM=$(wp eval 'echo date("Y/m");')
+PROT=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/wp-content/uploads/woocommerce_uploads/$YRM/$PROTECTED_FILE" || echo ERR)
+{ [ "$PROT" = "403" ] || [ "$PROT" = "404" ]; } && ok "보호 파일 직접 접근 차단($PROT)" || bad "보호 파일 접근 허용($PROT)"
+# 다운로드 URL이 인증 키를 포함하는지
+wp eval '
+$d = wc_get_customer_available_downloads( (int) get_user_by( "login", "demostudent" )->ID );
+echo ( $d && str_contains( $d[0]["download_url"], "key=" ) ) ? "key-ok" : "BAD";' 2>/dev/null | grep -q key-ok \
+  && ok "인증 다운로드 URL (key=)" || bad "다운로드 URL 무효"
+# 보관함 렌더가 치명 오류 없이 카드+버튼을 만드는지 (PHP 레벨)
+wp eval 'wp_set_current_user( (int) get_user_by( "login", "demostudent" )->ID ); $h = sv_render_ebook_library(); echo ( str_contains( $h, "다운로드" ) && str_contains( $h, "잔여" ) ) ? "lib-ok" : "BAD";' 2>/dev/null | grep -q lib-ok \
+  && ok "보관함 렌더 (잔여+버튼)" || bad "보관함 렌더 실패"
+# 주문 청구 이메일 설정 (다운로드 인증 요건)
+wp eval '
+$o = wc_get_orders( [ "customer_id" => (int) get_user_by( "login", "demostudent" )->ID, "limit" => 1 ] );
+echo $o && $o[0]->get_billing_email() ? "email-ok" : "BAD";' 2>/dev/null | grep -q email-ok \
+  && ok "주문 청구 이메일" || bad "주문 이메일 없음"
 # 보관함 엔드포인트·메뉴
 wp eval 'echo isset( wc_get_account_menu_items()["ebook-library"] ) ? "menu-ok" : "BAD";' 2>/dev/null | grep -q menu-ok \
   && ok "마이페이지 보관함 메뉴" || bad "보관함 메뉴 없음"
 CODE=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/my-account/ebook-library/" || echo 000)
-[ "$CODE" != "404" ] && ok "보관함 엔드포인트 존재($CODE)" || bad "엔드포인트 404"
+[ "$CODE" = "200" ] && ok "보관함 엔드포인트 응답($CODE)" || bad "엔드포인트 응답 $CODE"
 
 echo "== TASK-0402 중복 로그인 방지 (Loggedin) =="
 wp plugin is-active loggedin && ok "Loggedin 활성" || bad "Loggedin 비활성"
