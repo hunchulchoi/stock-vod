@@ -61,24 +61,69 @@ body {
 a { color: var(--sv-primary-hover); }
 a:hover { color: var(--sv-primary); }
 
-/* --- 증시 전광판 (TASK-0301): 최상단 44px --- */
+/* --- 증시 전광판 (TASK-0301): 최상단 44px 자체 티커, 한국식 상승 적/하락 청 --- */
 .sv-ticker {
+	position: relative;
+	display: flex;
+	align-items: center;
 	height: var(--sv-ticker-height);   /* 44px */
 	background: var(--sv-background);
 	border-bottom: 1px solid var(--sv-border);
 	overflow: hidden;
 }
-.sv-ticker .tradingview-widget-container,
-.sv-ticker .tradingview-widget-container__widget,
-.sv-ticker iframe {
-	height: var(--sv-ticker-height) !important;
+.sv-ticker__track {
+	display: inline-flex;
+	align-items: center;
+	gap: 32px;
+	white-space: nowrap;
+	padding-left: 16px;
+	animation: sv-tick-scroll 40s linear infinite;
+	will-change: transform;
 }
-/* 외부 위젯 실패 안내 (DESIGN.md §5·§8) — global.js가 iframe 미생성 시 표시 */
+@keyframes sv-tick-scroll {
+	to { transform: translateX(-50%); }   /* 내용 2회 반복 전제 */
+}
+.sv-ticker:hover .sv-ticker__track,
+.sv-ticker--paused .sv-ticker__track {
+	animation-play-state: paused;         /* DESIGN.md §7 일시정지 */
+}
+@media (prefers-reduced-motion: reduce) {
+	.sv-ticker__track { animation: none; }
+}
+
+.sv-tick { font-size: 13px; color: var(--sv-text-secondary); }
+.sv-tick__name { font-weight: 500; }
+.sv-tick__price { color: var(--sv-text-primary); font-weight: 600; }
+.sv-tick--rise .sv-tick__chg { color: var(--sv-rise); }    /* 상승 빨강 */
+.sv-tick--fall .sv-tick__chg { color: var(--sv-fall); }    /* 하락 파랑 */
+.sv-tick--flat .sv-tick__chg { color: var(--sv-text-muted); }
+.sv-tick--flash-up   { animation: sv-tick-flash 600ms ease; }
+.sv-tick--flash-down { animation: sv-tick-flash 600ms ease; }
+@keyframes sv-tick-flash {
+	0% { background: var(--sv-surface-active); }
+	100% { background: transparent; }
+}
+
+.sv-ticker__pause {
+	position: absolute;
+	right: 8px;
+	height: 28px;
+	min-width: 28px;
+	border: 1px solid var(--sv-border);
+	border-radius: var(--sv-radius-btn);
+	background: var(--sv-surface);
+	color: var(--sv-text-secondary);
+	font-size: 11px;
+	cursor: pointer;
+}
+
+/* 실패 안내 (DESIGN.md §5·§8) — 데이터 없거나 fetch 실패 시 표시 */
 .sv-ticker__fallback {
 	display: none;
 	align-items: center;
 	justify-content: center;
 	gap: 12px;
+	width: 100%;
 	height: var(--sv-ticker-height);
 	font-size: 14px;
 	color: var(--sv-text-secondary);
@@ -92,7 +137,8 @@ a:hover { color: var(--sv-primary); }
 	text-decoration: underline;
 }
 .sv-ticker--failed .sv-ticker__fallback { display: flex; }
-.sv-ticker--failed .tradingview-widget-container { display: none; }
+.sv-ticker--failed .sv-ticker__track,
+.sv-ticker--failed .sv-ticker__pause { display: none; }
 
 /* ==========================================================================
    공통 컴포넌트 (§5) — 테마 템플릿화용 유틸리티 클래스

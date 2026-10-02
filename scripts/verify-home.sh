@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TASK-0301 검증: 최상단 증시 전광판 (TradingView Ticker Tape)
+# TASK-0301 검증: 최상단 증시 전광판 (자체 티커 — 한국식 상승 적/하락 청)
 set -euo pipefail
 
 BASE_URL="${1:-http://localhost:8080}"
@@ -15,26 +15,35 @@ echo "== 프론트 페이지 설정 =="
 FRONT_ID=$(wp option get page_on_front || echo 0)
 [ "$FRONT_ID" != "0" ] && ok "프론트 페이지 지정 (id=$FRONT_ID)" || bad "프론트 페이지 미지정"
 
-echo "== 전광판 위젯 마크업 (실제 렌더링은 브라우저 의존 — 외부 스크립트) =="
+echo "== 전광판 마크업 =="
 HTML=$(curl -s "$BASE_URL/" || true)
-grep -q 'sv-ticker' <<< "$HTML" && ok "sv-ticker 컨테이너 삽입" || bad "sv-ticker 없음"
-grep -q 'embed-widget-ticker-tape' <<< "$HTML" && ok "Ticker Tape 임베드 마크업" || bad "ticker-tape 마크업 아님"
-grep -q 'sv-ticker__fallback' <<< "$HTML" && ok "위젯 실패 폴백 존재" || bad "폴백 없음"
-# 외부 스크립트 URL 도달 가능 여부 (네트워크 의존)
-curl -sf -o /dev/null --max-time 10 'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js' \
-  && ok "TradingView 임베드 스크립트 URL 접근 가능" || bad "TradingView 스크립트 URL 접근 실패"
+grep -q 'sv-ticker' <<< "$HTML" && ok "sv-ticker 컨테이너" || bad "sv-ticker 없음"
+grep -q 'sv-ticker__track' <<< "$HTML" && ok "롤링 트랙" || bad "sv-ticker__track 없음"
+grep -q 'sv-ticker__fallback' <<< "$HTML" && ok "실패 폴백 존재" || bad "폴백 없음"
 
-echo "== 지수 심볼 (공고 요구 6종) =="
-for sym in 'KRX:KOSPI' 'KRX:KOSDAQ' 'NASDAQ:IXIC' 'SP:SPX' 'CME_MINI:NQ1!' 'HKEX:HSI1!'; do
-  grep -qF "$sym" <<< "$HTML" && ok "심볼 설정 $sym" || bad "심볼 $sym 없음"
+echo "== 지수 항목 6종 (서버사이드 렌더) =="
+for name in 'KOSPI' 'KOSDAQ' 'NASDAQ' 'S&amp;P 500' '미니 나스닥' '항셍'; do
+  grep -qF "$name" <<< "$HTML" && ok "항목 $name" || bad "항목 $name 없음"
 done
 
-echo "== 스타일 규격 =="
+echo "== 한국식 색상 (상승 적 #F04452 / 하락 청 #3182F6) =="
+grep -qE 'sv-tick--(rise|fall)' <<< "$HTML" \
+  && ok "등락 클래스 sv-tick--rise/fall 렌더" || bad "등락 클래스 없음(데이터 없으면 N/A 확인)"
 CSS=$(curl -s "$BASE_URL/wp-content/themes/stock-vod/assets/global.css" || true)
-grep -q '.sv-ticker' <<< "$CSS" && ok "sv-ticker CSS 규칙" || bad "sv-ticker CSS 없음"
-grep -q -- '--sv-ticker-height: 44px' <<< "$CSS" && ok "높이 토큰 44px" || bad "44px 토큰 없음"
-grep -q 'sv-ticker--failed' <<< "$CSS" && ok "실패 상태 스타일" || bad "실패 상태 스타일 없음"
-grep -q '"colorTheme": "dark"\|"colorTheme":"dark"' <<< "$HTML" && ok "다크 테마 위젯 설정" || bad "다크 테마 미지정"
+grep -q 'sv-tick--rise' <<< "$CSS" && grep -q 'var(--sv-rise)' <<< "$CSS" \
+  && ok "상승=rise 토큰 사용" || bad "rise 스타일 없음"
+grep -q 'sv-tick--fall' <<< "$CSS" && grep -q 'var(--sv-fall)' <<< "$CSS" \
+  && ok "하락=fall 토큰 사용" || bad "fall 스타일 없음"
+
+echo "== 롤링·일시정지·데이터 API =="
+grep -q 'sv-ticker' <<< "$CSS" && grep -qE '@keyframes.*tick|animation' <<< "$CSS" \
+  && ok "롤링 애니메이션 CSS" || bad "롤링 애니메이션 없음"
+grep -qi 'paused\|sv-ticker__pause' <<< "$CSS$HTML" \
+  && ok "일시정지 조작/호버 정지" || bad "일시정지 없음 (DESIGN.md §7)"
+JS=$(curl -s "$BASE_URL/wp-content/themes/stock-vod/assets/global.js" || true)
+grep -q 'sv/v1/ticker' <<< "$JS" && ok "갱신용 REST 호출" || bad "REST 갱신 없음"
+curl -sf "$BASE_URL/wp-json/sv/v1/ticker" | grep -q 'symbol' \
+  && ok "REST /sv/v1/ticker 응답" || bad "REST /sv/v1/ticker 실패"
 
 echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL PASS"; else echo "FAILURES FOUND"; exit 1; fi
