@@ -9,7 +9,8 @@ const rows=JSON.parse(fs.readFileSync(path.join(__dirname,'assets/public-vimeo/c
   for(const row of rows){
    const card=page.locator(`.sv-card[data-source-url="${row.source_url}"]`);
    assert.equal(await card.count(),1);assert.match(await card.innerText(),new RegExp(row.title.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
-   const image=card.locator('img');assert(await image.evaluate(e=>e.complete&&e.naturalWidth>0));
+   const image=card.locator('img');await image.scrollIntoViewIfNeeded();
+   await page.waitForFunction(e=>e.complete&&e.naturalWidth>0,await image.elementHandle(),{timeout:15000});
    await card.click();const modal=page.locator('.sv-lightbox');
    assert.equal(await modal.isVisible(),true);
    assert.equal(await modal.locator('iframe').getAttribute('src'),`https://player.vimeo.com/video/${row.video_id}`);
