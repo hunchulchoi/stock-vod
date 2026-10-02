@@ -45,5 +45,12 @@ echo "== 배송 필드 전체 제거 =="
 SHIPKEYS=$(wp eval 'echo implode(",", array_keys(apply_filters("woocommerce_checkout_fields", array("shipping"=>array("shipping_address_1"=>1,"shipping_city"=>1,"shipping_postcode"=>1)))["shipping"]));' 2>/dev/null || echo "ERR")
 [ -z "$SHIPKEYS" ] && ok "shipping 필드 전체 제거" || bad "shipping 필드 잔존: $SHIPKEYS"
 
+echo "== TASK-0402 중복 로그인 방지 (Loggedin) =="
+wp plugin is-active loggedin && ok "Loggedin 활성" || bad "Loggedin 비활성"
+[ "$(wp loggedin settings get maximum 2>/dev/null)" = "1" ] \
+  && ok "동시 세션 최대 1" || bad "maximum=$(wp loggedin settings get maximum 2>/dev/null)"
+[ "$(wp loggedin settings get logic 2>/dev/null)" = "logout_oldest" ] \
+  && ok "신규 로그인 시 기존 세션 강제 종료" || bad "logic=$(wp loggedin settings get logic 2>/dev/null)"
+
 echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL PASS"; else echo "FAILURES FOUND"; exit 1; fi

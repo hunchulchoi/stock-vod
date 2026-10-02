@@ -28,6 +28,9 @@ wp theme activate stock-vod
 echo "== 플러그인 번들 =="
 wp plugin install woocommerce tutor loggedin --activate
 wp plugin activate stock-vod-core
+# TASK-0402: 동시 접속 세션 1개 강제 — 신규 로그인 시 기존 세션 만료(logout_oldest)
+wp loggedin settings set maximum 1
+wp loggedin settings set logic logout_oldest
 
 echo "== WooCommerce 기본 세팅 (TASK-0203) =="
 wp option update woocommerce_currency KRW

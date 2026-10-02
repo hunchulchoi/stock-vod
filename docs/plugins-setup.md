@@ -45,3 +45,10 @@ Woo: `shop`, `cart`, `checkout`, `my-account` / Tutor: `dashboard`, `student-reg
 
 - PortOne 결제 연동은 TASK-0501 (상점 키·계약 필요)
 - WooCommerce Subscriptions(유료)는 TASK-0504 멤버십 단계에서 구매 여부 결정
+
+## 중복 로그인 방지 (TASK-0402)
+
+- 플러그인: **Loggedin** (세션 관리 플러그인, WP-CLI 지원)
+- 설정: `maximum 1`, `logic logout_oldest` — 신규 로그인이 기존 세션을 만료시킴 (DESIGN.md §6.3의 "다른 기기에서 로그인되어 접속이 종료되었습니다" 흐름과 일치)
+- bootstrap.sh가 자동 설정, verify-shop.sh로 검증
+- 유의: 기존 세션 만료 시 사용자 안내 문구는 플러그인 기본값 사용 — 커스텀 문구 필요 시 별도 필터 추가
