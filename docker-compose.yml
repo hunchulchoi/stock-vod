@@ -34,6 +34,24 @@ services:
       WORDPRESS_TABLE_PREFIX: ${WORDPRESS_TABLE_PREFIX:-wp_}
     volumes:
       - wp_data:/var/www/html
+      - ./wp-content/themes/stock-vod:/var/www/html/wp-content/themes/stock-vod
+      - ./wp-content/plugins/stock-vod-core:/var/www/html/wp-content/plugins/stock-vod-core
+
+  wpcli:
+    image: wordpress:cli-php8.2
+    user: "33:33"   # wp_data 볼륨 소유자(Debian www-data)와 일치
+    depends_on:
+      - wordpress
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME:-wordpress}
+      WORDPRESS_DB_USER: ${WORDPRESS_DB_USER:-wordpress}
+      WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD:?WORDPRESS_DB_PASSWORD must be set in .env}
+    volumes:
+      - wp_data:/var/www/html
+      - ./wp-content/themes/stock-vod:/var/www/html/wp-content/themes/stock-vod
+      - ./wp-content/plugins/stock-vod-core:/var/www/html/wp-content/plugins/stock-vod-core
+    entrypoint: ["tail", "-f", "/dev/null"]
 
   nginx:
     image: nginx:1.27-alpine
@@ -44,6 +62,8 @@ services:
       - "${HTTP_PORT:-8080}:80"
     volumes:
       - wp_data:/var/www/html:ro
+      - ./wp-content/themes/stock-vod:/var/www/html/wp-content/themes/stock-vod:ro
+      - ./wp-content/plugins/stock-vod-core:/var/www/html/wp-content/plugins/stock-vod-core:ro
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - ./nginx/snippets:/etc/nginx/snippets:ro
 

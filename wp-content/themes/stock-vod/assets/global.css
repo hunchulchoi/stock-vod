@@ -1,0 +1,188 @@
+/* ==========================================================================
+   Stock VOD 글로벌 스타일 — DESIGN.md §3 디자인 토큰 적용 (TASK-0202)
+   핀테크 다크 테마: Deep Charcoal 배경 + 한국 시장 상승/하락 컬러
+   ========================================================================== */
+
+:root {
+	/* 색상 토큰 (DESIGN.md §3.1) */
+	--sv-background: #0B0E14;
+	--sv-surface: #151C28;
+	--sv-surface-active: #1E293B;
+	--sv-border: #252D3D;
+	--sv-text-primary: #F8FAFC;
+	--sv-text-secondary: #94A3B8;
+	--sv-text-muted: #64748B;
+	--sv-primary: #2563EB;
+	--sv-primary-hover: #3B82F6;
+	--sv-rise: #F04452;
+	--sv-fall: #3182F6;
+	--sv-promotion: #F59E0B;
+
+	/* 라운드·간격 (§3.3) */
+	--sv-radius-card: 12px;
+	--sv-radius-btn: 8px;
+	--sv-radius-modal: 16px;
+
+	/* 레이아웃 (§4) */
+	--sv-content-max: 1280px;
+	--sv-ticker-height: 44px;
+}
+
+/* --- 기본 레이아웃·타이포 --- */
+body {
+	background-color: var(--sv-background);
+	color: var(--sv-text-primary);
+	font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+	word-break: keep-all;
+	overflow-wrap: anywhere;
+}
+
+/* 숫자(가격·지수·정산)는 고정폭 숫자 사용 */
+.sv-num, .price, .sv-price {
+	font-variant-numeric: tabular-nums;
+}
+
+/* 중앙 콘텐츠 최대 1280px (DESIGN.md §4 Desktop) */
+.ast-container,
+.site-content .ast-container {
+	max-width: var(--sv-content-max);
+}
+
+a { color: var(--sv-primary-hover); }
+a:hover { color: var(--sv-primary); }
+
+/* ==========================================================================
+   공통 컴포넌트 (§5) — 테마 템플릿화용 유틸리티 클래스
+   ========================================================================== */
+
+/* 버튼 */
+.sv-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 48px;            /* 주요 버튼 높이 48px 이상 */
+	padding: 0 24px;
+	border-radius: var(--sv-radius-btn);
+	font-weight: 600;
+	font-size: 16px;
+	cursor: pointer;
+	transition: background-color 200ms ease, border-color 200ms ease;
+	border: 1px solid transparent;
+	text-decoration: none;
+}
+.sv-btn--primary {
+	background: var(--sv-primary);
+	color: var(--sv-text-primary);
+}
+.sv-btn--primary:hover { background: var(--sv-primary-hover); color: var(--sv-text-primary); }
+.sv-btn--secondary {
+	background: transparent;
+	border-color: var(--sv-border);
+	color: var(--sv-text-primary);
+}
+.sv-btn--secondary:hover { background: var(--sv-surface-active); }
+.sv-btn:disabled, .sv-btn[aria-disabled="true"] {
+	background: var(--sv-surface);
+	color: var(--sv-text-muted);
+	cursor: not-allowed;
+}
+
+/* 배지 */
+.sv-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 8px;
+	border-radius: var(--sv-radius-btn);
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 1.5;
+	background: var(--sv-surface-active);
+	color: var(--sv-text-secondary);
+}
+.sv-badge--free  { background: rgba(37, 99, 235, .18); color: var(--sv-primary-hover); }
+.sv-badge--promo { background: rgba(245, 158, 11, .15); color: var(--sv-promotion); }
+.sv-badge--rise  { color: var(--sv-rise); }
+.sv-badge--fall  { color: var(--sv-fall); }
+
+/* 콘텐츠 카드 (강의·전자책 공통) */
+.sv-card {
+	background: var(--sv-surface);
+	border: 1px solid var(--sv-border);
+	border-radius: var(--sv-radius-card);
+	padding: 24px;
+	transition: background-color 200ms ease;
+}
+.sv-card:hover { background: var(--sv-surface-active); }
+.sv-card__thumb {
+	aspect-ratio: 16 / 9;
+	border-radius: var(--sv-radius-btn);
+	background: var(--sv-surface-active);
+	object-fit: cover;
+	width: 100%;
+}
+.sv-card__title {
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 1.5;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;      /* 카드 제목 최대 2줄 */
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+.sv-card__meta { font-size: 14px; color: var(--sv-text-secondary); }
+
+/* 카드 그리드 — Desktop 4열 / Tablet 2열 / Mobile 1열+가로스크롤 (§4) */
+.sv-card-grid {
+	display: grid;
+	gap: 24px;
+	grid-template-columns: repeat(4, 1fr);
+}
+@media (max-width: 1199px) {   /* Tablet 768–1199px */
+	.sv-card-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 767px) {    /* Mobile 767px 이하 */
+	.sv-card { padding: 16px; }
+	.sv-card-grid {
+		display: flex;
+		overflow-x: auto;
+		gap: 16px;
+		scroll-snap-type: x mandatory;
+	}
+	.sv-card-grid > * {
+		flex: 0 0 82%;          /* 다음 카드 일부 노출 */
+		scroll-snap-align: start;
+	}
+}
+
+/* 고정 하단 바(구매바·탭바) — safe-area 반영 */
+.sv-bottom-bar {
+	position: fixed;
+	left: 0; right: 0; bottom: 0;
+	background: var(--sv-surface);
+	border-top: 1px solid var(--sv-border);
+	padding-bottom: env(safe-area-inset-bottom);
+	z-index: 40;
+}
+
+/* 라이트박스·모달 */
+.sv-modal {
+	background: var(--sv-surface);
+	border: 1px solid var(--sv-border);
+	border-radius: var(--sv-radius-modal);
+}
+.sv-overlay { background: rgba(11, 14, 20, .8); }
+
+/* 입력 폼 */
+.sv-input {
+	min-height: 48px;
+	padding: 0 16px;
+	border-radius: var(--sv-radius-btn);
+	border: 1px solid var(--sv-border);
+	background: var(--sv-surface);
+	color: var(--sv-text-primary);
+	font-size: 16px;
+}
+.sv-input:focus { border-color: var(--sv-primary); outline: none; }
+.sv-label { display: block; font-size: 14px; color: var(--sv-text-secondary); margin-bottom: 8px; }
+.sv-error { font-size: 14px; color: var(--sv-rise); margin-top: 8px; }
