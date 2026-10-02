@@ -23,7 +23,7 @@
 누락된 복구 함수, 첫 HTML의 외부 호출, 캐시 미스 초기 갱신, 운영자 수정 기본 콘텐츠 보존과 상시 기동·헤더 설정을 대상으로 실패를 먼저 확인했다. 한국어 404 브라우저 검증에서 500 응답을 확인한 뒤 검색 폼을 고쳐 404·검색 입력·홈 이동으로 검증했다.
 
 - `scripts/test-backlog-platform.php`: 16개 통합 검증 통과
-- `scripts/test-backlog-infra.py`: 상시 기동·헤더·PHP 연결 대상 3개 검증 통과
+- `scripts/test-backlog-infra.py`: 상시 기동·헤더·PHP 연결 대상·리다이렉트 없는 상태 확인 4개 검증 통과
 - `scripts/test-market-refresh.cjs`: 초기 캐시 미스 갱신 통과
 - `scripts/test-news-refresh.cjs`: 포커스·늦은 응답·숨긴 탭·HTTP 오류 회귀 통과
 - `scripts/verify-backlog-platform.cjs`: 390·1440px 메인 순서·한국어 검색 404·기본 공개 콘텐츠 비노출 통과
@@ -34,3 +34,5 @@
 ## 운영 검증에서 확인한 공용 DNS 충돌
 
 첫 배포의 운영 검증에서 공용 네트워크의 일반 `wordpress` 이름이 다른 사이트의 PHP 서버도 반환하는 것을 확인했다. nginx 로그의 다른 연결 대상·연결 거부와 HTML 화면 불일치로 확인했으며 내부 주소는 문서에 포함하지 않는다. 이 스택 WordPress에 고유 별칭 `stock-cafe-php`를 부여하고 nginx의 PHP 대상도 같은 이름으로 고정했다. 로컬에도 동일 별칭을 적용했다. 일반 연결 이름을 유지한 상태에서 실패하는 설정 테스트를 먼저 확인한 뒤 수정했고, 로컬 홈·404와 nginx 문법 검증을 다시 통과했다. 공용 네트워크·다른 사이트 컨테이너는 변경하지 않는다.
+
+운영 nginx의 기존 상태 확인이 wp-login.php의 공개 HTTPS 리다이렉트를 따라가면서 외부 라우터와 순환하고 unhealthy로 판정되는 것을 확인했다. 실제 내부 WordPress는 정상 응답했다. 상태 확인을 리다이렉트하지 않는 로컬 WordPress REST 진입점으로 변경했고 실제 HTTP 200과 wget 종료 코드 0을 확인했다. 이 경로도 nginx→PHP 왕복과 WordPress 기동을 확인한다.

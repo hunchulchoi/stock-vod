@@ -91,7 +91,7 @@ services:
         condition: service_healthy
     healthcheck:
       # nginx→php-fpm 왕복까지 확인 (fpm이 죽으면 502로 unhealthy)
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/wp-login.php || exit 1"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null 'http://127.0.0.1/?rest_route=/' || exit 1"]
       interval: 10s
       timeout: 3s
       retries: 5

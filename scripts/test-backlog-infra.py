@@ -13,4 +13,7 @@ class Infrastructure(unittest.TestCase):
   self.assertIn('set $php_fpm stock-cafe-php:9000;',Path('nginx/conf.d/default.conf').read_text())
   self.assertIn('- stock-cafe-php',Path('compose.yaml').read_text())
   self.assertIn('- stock-cafe-php',Path('docker-compose.yml').read_text())
+ def test_healthcheck_does_not_follow_public_redirects(self):
+  self.assertIn('http://127.0.0.1/?rest_route=/',Path('compose.yaml').read_text())
+  self.assertNotIn('http://127.0.0.1/wp-login.php',Path('compose.yaml').read_text())
 if __name__=='__main__':unittest.main()
