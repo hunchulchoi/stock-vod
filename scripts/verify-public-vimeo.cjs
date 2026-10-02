@@ -16,9 +16,9 @@ const rows=JSON.parse(fs.readFileSync(path.join(__dirname,'assets/public-vimeo/c
    assert.equal(await modal.locator('iframe').getAttribute('src'),`https://player.vimeo.com/video/${row.video_id}`);
    assert.match(await modal.locator('.sv-lightbox__publisher').innerText(),new RegExp(row.author));
    assert.equal(await modal.locator('.sv-lightbox__done').isVisible(),false,'visitor cannot see a completion action');
-   const original=modal.getByRole('link',{name:'Vimeo 원본 보기'});assert.equal(await original.getAttribute('href'),row.source_url);
+   const original=modal.locator('.sv-lightbox__source').getByRole('link',{name:'Vimeo 원본 보기'});assert.equal(await original.getAttribute('href'),row.source_url);
    assert((await original.boundingBox()).height>=48);
-   await original.focus();await page.keyboard.press('Tab');assert(await modal.locator('.sv-lightbox__close').evaluate(e=>e===document.activeElement));
+   const focusables=modal.locator('a:visible,button:visible:not([disabled])');await focusables.last().focus();await page.keyboard.press('Tab');assert(await modal.locator('.sv-lightbox__close').evaluate(e=>e===document.activeElement));
    await page.keyboard.press('Escape');assert.equal(await modal.isVisible(),false);assert.equal(await modal.locator('iframe').getAttribute('src'),null);
   }
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
