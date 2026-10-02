@@ -76,5 +76,11 @@ class KoreanUX(unittest.TestCase):
                     self.assertFalse(any('Your personal data' in word for word in page.words))
                 for label in ['Shop', 'My account', 'Login', 'Username or email address', 'Password', 'Add to cart', 'All Courses', 'Uncategorized', 'Ooh! Access Denied']:
                     self.assertNotIn(label, page.words)
+    def test_expert_registration_is_available(self):
+        page = load('/instructor-registration/')
+        self.assertTrue(page.has('form', id='tutor-registration-form'))
+        self.assertTrue(page.has('input', name='tutor_action', value='tutor_register_instructor'))
+        self.assertIn('전문가로 등록하기', page.words)
+        self.assertFalse(page.has('img', alt='disabled'))
 if __name__ == '__main__':
     unittest.main(verbosity=2)

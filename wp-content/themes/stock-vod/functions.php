@@ -6,7 +6,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'STOCK_VOD_VERSION', '0.2.0' );
+define( 'STOCK_VOD_VERSION', '0.2.1' );
 
 add_action( 'wp_enqueue_scripts', function () {
 	// Pretendard Variable (CDN)
@@ -93,6 +93,26 @@ add_filter( 'gettext_tutor', function ( $translated, $text ) {
 		'First Name' => '이름', 'Last Name' => '성', 'User Name' => '아이디', 'Username' => '아이디',
 		'E-Mail' => '이메일', 'Email' => '이메일', 'Password confirmation' => '비밀번호 확인', 'Password Confirmation' => '비밀번호 확인',
 		'Become an Instructor' => '전문가 등록', 'Register as instructor' => '전문가로 등록하기', 'Instructor' => '강사',
+		'You do not have access to this area of the application. Please refer to your system  administrator.' => '현재 이 화면을 이용할 수 없습니다. 등록이 제한된 경우 운영자에게 문의해 주세요.',
+		'Go to Home' => '홈으로', 'Go to Dashboard' => '내 강의실로', 'Instructor Application Received' => '전문가 신청 접수',
+		'Instructor Application' => '전문가 신청', 'Do you want to start your career as an instructor?' => '전문가로 활동하고 싶으신가요?',
+		'Tell us your qualifications, show us your passion, and begin teaching with us!' => '전문가 입점을 신청하고 투자 경험을 나눠 주세요.', 'Apply Now' => '신청하기',
+		'First name field is required' => '이름을 입력해 주세요.', 'Last name field is required' => '성을 입력해 주세요.',
+		'E-Mail field is required' => '이메일을 입력해 주세요.', 'User Name field is required' => '아이디를 입력해 주세요.',
+		'Password field is required' => '비밀번호를 입력해 주세요.', 'Password Confirmation field is required' => '비밀번호 확인을 입력해 주세요.',
+		'Valid E-Mail is required' => '올바른 이메일 주소를 입력해 주세요.',
+		'Your passwords should match each other. Please recheck.' => '비밀번호가 일치하지 않습니다. 다시 확인해 주세요.',
+		'By signing up, you agree to the ' => '가입 시 다음 약관에 동의합니다: ', 'Terms and Conditions' => '이용약관',
+		'You have been rejected from being an instructor.' => '전문가 신청이 반려되었습니다.',
+		'Your application will be reviewed and the results will be sent to you by email.' => '전문가 신청을 검토하고 있습니다.',
+		'Thank you for registering as an instructor! ' => '전문가 신청이 접수되었습니다.',
+		"We've received your application, and we will review it soon. Please hang tight!" => '검토가 완료될 때까지 기다려 주세요.',
+		'Your application has been accepted. Further necessary details have been sent to your registered email account.' => '전문가 신청이 승인되었습니다. 내 강의실에서 다음 단계를 확인해 주세요.',
+		'Congratulations! You are now registered as an instructor.' => '전문가 등록이 완료되었습니다.',
+		'Start building your first course today and let your eLearning journey begin.' => '내 강의실에서 강의를 관리할 수 있습니다.',
+		'You have been blocked from being an instructor.' => '전문가 이용이 제한되었습니다.',
+		'Unfortunately, your instructor status has been removed.' => '전문가 권한이 해제되었습니다.',
+		'Please contact the site administrator for further information.' => '자세한 내용은 운영자에게 문의해 주세요.',
 		'Categories' => '분야', 'Category' => '분야', 'Level' => '난이도', 'All Levels' => '모든 수준',
 		'Beginner' => '입문', 'Intermediate' => '중급', 'Expert' => '고급', 'Price' => '가격', 'Paid' => '유료',
 		'Search' => '검색', 'Search Courses...' => '강의 검색', 'Search Courses' => '강의 검색',

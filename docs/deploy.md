@@ -63,3 +63,4 @@ curl -s http://127.0.0.1:18090/wp-login.php -o /dev/null -w '%{http_code}'
   sablier wake 시 wordpress가 아직 안 떠 있어도 nginx가 시작 실패하지 않는다
 - `wp-config.php`는 DB/설정 env fingerprint가 바뀔 때만 재생성 (salt 재발급으로 세션 깨짐 방지)
 - 업로드: `woocommerce_uploads` 직접 접근은 nginx `^~` deny — WooCommerce 다운로드 경유만 허용
+- 이미지 배포 후 코어 플러그인의 버전별 UX 설정이 최초 요청에서 실행된다. 한국어·회원가입·기본 제목 설정이 bootstrap 실행 여부에 의존하지 않는다. 적용 후 운영자 설정은 매 요청 덮어쓰지 않는다. [전문가 입점 수정 기록](expert-registration-fix.md) 참고.
