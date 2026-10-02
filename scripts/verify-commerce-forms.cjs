@@ -31,6 +31,14 @@ const base=process.env.SV_BASE_URL||'http://localhost:8080';
    await page.goto(base+'/shop/',{waitUntil:'domcontentloaded'});
    assert.equal(await page.locator('[data-block-name="woocommerce/coming-soon"]').count(),0,'published ebooks must not be hidden behind coming-soon');
    assert.doesNotMatch(await page.locator('#content').innerText(),/Great things|Something big|Add to cart|Default sorting|Showing the single result/);
+   if(!await page.locator('li.product').count()&&process.env.SV_ALLOW_EMPTY_CATALOG==='1') {
+    assert.match(await page.locator('.sv-empty-catalog').innerText(),/전자책을 준비하고 있어요/);
+    assert.ok(await page.locator('.sv-empty-catalog a.sv-btn').isVisible());
+    await page.screenshot({path:'/tmp/sv-after-shop-'+width+'.png',fullPage:true});
+    await page.close();
+    console.log('PASS '+width+'px: expert form and honest Korean empty ebook catalog');
+    continue;
+   }
    assert.ok(await page.locator('li.product').count()>0,'seeded catalog is visible');
    const grid=await page.locator('ul.products').first().evaluate(el=>({columns:getComputedStyle(el).gridTemplateColumns.split(' ').length,width:el.getBoundingClientRect().width,card:el.querySelector('li.product').getBoundingClientRect().width}));
    assert.equal(grid.columns,width<768?1:width<1200?2:4,'ebook grid must follow mobile/tablet/desktop layout');
@@ -57,6 +65,9 @@ const base=process.env.SV_BASE_URL||'http://localhost:8080';
   console.log('PASS expert nonce and password masking without JavaScript');
   if(base.startsWith('http://localhost:')) {
    const invalid=await browser.newPage();
+   await invalid.goto(base+'/?s=sv_no_matching_ebook_test&post_type=product');
+   assert.match(await invalid.locator('.sv-empty-catalog').innerText(),/조건에 맞는 전자책이 없어요/);
+   assert.equal(await invalid.locator('.sv-empty-catalog a.sv-btn').getAttribute('href'),base+'/shop/');
    await invalid.goto(base+'/instructor-registration/');
    const fields={last_name:'홍',first_name:'길동',user_login:'sv_validation_only',email:'validation@example.invalid',password:'TestPassword123!',password_confirmation:'DifferentPassword123!'};
    for(const [name,value] of Object.entries(fields)) await invalid.locator('input[name="'+name+'"]').fill(value);

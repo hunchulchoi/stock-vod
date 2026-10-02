@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Stock VOD Core
  * Description: 주식 교육 VOD·전자책 플랫폼 커스텀 기능 — WooCommerce 디지털 상품 결제 필드 정리 (TASK-0203)
- * Version: 0.2.3
+ * Version: 0.2.4
  */
 
 defined( 'ABSPATH' ) || exit;

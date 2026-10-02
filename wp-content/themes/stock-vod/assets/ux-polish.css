@@ -109,6 +109,11 @@ body.woocommerce .woocommerce-result-count { padding-top: 12px; }
 /* Astra's device column selector is more specific than the generic Woo grid. */
 body.woocommerce #content ul.products { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 body.woocommerce-shop .ast-woocommerce-container { background: transparent !important; border: 0; padding: 0; }
+.sv-empty-catalog { max-width: 720px; margin: 32px auto 48px; padding: 48px 32px; text-align: center; background: var(--sv-surface); border: 1px solid var(--sv-border); border-radius: var(--sv-radius-card); }
+.sv-empty-catalog__icon { display: inline-flex; justify-content: center; align-items: center; width: 64px; height: 64px; margin-bottom: 24px; border-radius: var(--sv-radius-card); background: var(--sv-surface-active); color: var(--sv-primary-hover); }
+.sv-empty-catalog__icon svg { width: 28px; height: 28px; }
+.sv-empty-catalog h2 { margin: 0 0 12px; font-size: 24px; line-height: 1.4; }
+.sv-empty-catalog p { max-width: 480px; margin: 0 auto 24px; color: var(--sv-text-secondary); }
 @media (max-width: 1199px) {
  body.woocommerce #content ul.products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -121,4 +126,6 @@ body.woocommerce-shop .ast-woocommerce-container { background: transparent !impo
  body.woocommerce .woocommerce-ordering select { width: 100%; }
  body.woocommerce #content ul.products { grid-template-columns: 1fr; }
  body.woocommerce-shop .ast-woocommerce-container { padding: 0; }
+ .sv-empty-catalog { padding: 32px 16px; margin-block: 24px 32px; }
+ .sv-empty-catalog h2 { font-size: 20px; }
 }
