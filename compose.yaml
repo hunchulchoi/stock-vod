@@ -31,7 +31,7 @@ services:
       dockerfile: docker/wordpress/Dockerfile
     # image: 선언 금지 — 선언하면 Portainer의 compose pull이 레지스트리를 조회해
     # pull denied로 배포가 실패한다. build만 두면 로컬 빌드로 해결된다.
-    restart: unless-stopped  # 제안/운영 사이트는 상시 기동
+    restart: "no"            # sablier가 stop/start 관리 — unless-stopped 금지
     init: true
     stop_grace_period: 30s
     healthcheck:
@@ -49,6 +49,9 @@ services:
       mariadb:
       minio:
       opensearch:
+    labels:
+      sablier.enable: "true"
+      sablier.group: stock-cafe
     environment: &wordpress-environment
       WORDPRESS_DB_HOST: "${DB_HOST:-mariadb}:${DB_PORT:-3306}"
       WORDPRESS_DB_NAME: "${DB_NAME:?DB_NAME required}"
@@ -83,7 +86,7 @@ services:
     build:
       context: .
       dockerfile: docker/nginx/Dockerfile
-    restart: unless-stopped
+    restart: "no"
     init: true
     stop_grace_period: 10s
     depends_on:
@@ -101,14 +104,17 @@ services:
     networks:
       - traefik
     labels:
+      sablier.enable: "true"
+      sablier.group: stock-cafe
       traefik.enable: "true"
+      traefik.docker.allownonrunning: "true"
       traefik.docker.network: ${TRAEFIK_NETWORK:-traefik_default}
       traefik.http.routers.stock-cafe.rule: Host(`${TRAEFIK_HOST:-stock-cafe.devfor.link}`)
       traefik.http.routers.stock-cafe.entrypoints: ${TRAEFIK_ENTRYPOINTS:-web,websecure}
       traefik.http.routers.stock-cafe.tls: "true"
       traefik.http.routers.stock-cafe.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-letsencrypt}
       traefik.http.routers.stock-cafe.service: stock-cafe
-      traefik.http.routers.stock-cafe.middlewares: crowdsec-bouncer@file,global-ratelimit@file
+      traefik.http.routers.stock-cafe.middlewares: crowdsec-bouncer@file,global-ratelimit@file,sablier-stock-cafe@file
       traefik.http.services.stock-cafe.loadbalancer.server.port: "80"
     volumes:
       - wp_core:/var/www/html:ro
