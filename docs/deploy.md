@@ -14,7 +14,36 @@
 - DB: 공용 `mariadb` 컨테이너 (`mariadb_default` 네트워크), DB/계정 `stock-vod` 사전 생성됨
 - 파일 스토리지: 공용 `minio` (`minio_default`), 버킷 `stock-vod`
 - 외부 네트워크만 사용 — 이 호스트는 docker 브리지 IPv4 풀이 고갈돼 프로젝트 네트워크 생성이 실패한다
-- WordPress·nginx는 `restart: unless-stopped`로 상시 기동한다. 이 스택의 Sablier 라벨과 라우터 슬립 미들웨어를 제거해 첫 접속·REST API가 대기 HTML을 정상 응답으로 받는 경로를 없앴다. 공용 Sablier나 다른 사이트 설정은 변경하지 않는다.
+- `restart: "no"` — sablier가 유휴 시 stop, 접속 시 자동 start (`sablier-stock-cafe@file` 미들웨어, 2026-10-08 복원). 첫 접속 시 wakeup 페이지가 잠시 표시될 수 있다
+
+## 트래픽 경로 (2026-10-08 Cloudflare Tunnel 전환)
+
+```
+[브라우저] ──HTTPS──► [Cloudflare edge]
+                        │ CNAME → tunnel `pianist` (51dea0da-ca10-4671-87d4-f604f41f75bb)
+                        ▼
+                  [cloudflared 컨테이너 (host network)]
+                        │ ingress: stock-cafe.devfor.link → https://localhost:443 (noTLSVerify)
+                        ▼
+                  [Traefik v3 :443]
+                        │ Host(`stock-cafe.devfor.link`)
+                        │ crowdsec-bouncer + global-ratelimit + sablier-stock-cafe@file
+                        ▼
+                  [Sablier] — idle 1h 후 stop / 요청 시 wakeup
+                        ▼
+                  [nginx → wordpress:php8.2-fpm]
+                        │ mariadb_default, minio_default, opensearch
+```
+
+### Cloudflare Tunnel
+
+- 호스트 `~/.cloudflared/config.yml` ingress에
+  `stock-cafe.devfor.link → https://localhost:443` (`noTLSVerify: true`) 등록
+- DNS 라우팅: `cloudflared tunnel route dns pianist stock-cafe.devfor.link`
+  → Cloudflare DNS에 CNAME 자동 생성
+- config 변경 후 `docker restart cloudflared`
+- TLS 종단은 Cloudflare edge. Traefik의 `websecure`+`letsencrypt` 라우트는
+  유지되지만 공개 트래픽은 터널 경유만 온다
 
 ## Portainer 스택
 
@@ -66,6 +95,13 @@ curl -s http://127.0.0.1:18090/wp-login.php -o /dev/null -w '%{http_code}'
 - 전자책 공개 화면은 `sv_storefront_setup_version=1` 최초 적용으로 Woo 기본 coming-soon을 해제한다. 이후 운영자가 설정한 준비 중/점검 상태는 보존한다. [전자책 및 전문가 폼 기록](commerce-form-polish.md) 참고.
 
 상태 확인은 로컬 `/?rest_route=/`를 사용한다. 로그인 화면처럼 외부 HTTPS로 리다이렉트하는 경로는 정상 내부 서버를 unhealthy로 잘못 판정할 수 있어 상태 확인에 사용하지 않는다.
+
+## v0.2.21 — cf tunnel 연결 + sablier 복원
+
+2026-10-08. `stock-cafe.devfor.link`를 Cloudflare Tunnel(`pianist`) ingress에
+등록해 공개 트래픽을 터널 경유로 전환하고, wordpress/nginx에 sablier 그룹
+`stock-cafe` 라벨과 `sablier-stock-cafe@file` 미들웨어를 복원했다
+(유휴 시 stop / 접속 시 wake). 태그 push로 Portainer 리빌드를 트리거해 검증.
 
 ## main 태그 푸시 — v0.2.20
 
