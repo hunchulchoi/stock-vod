@@ -21,7 +21,7 @@ services:
       retries: 10
 
   wordpress:
-    image: wordpress:php8.2-fpm
+    image: wordpress:php8.4-fpm
     restart: unless-stopped
     networks:
       default:
@@ -43,7 +43,7 @@ services:
       - ./wp-content/plugins/stock-vod-core:/var/www/html/wp-content/plugins/stock-vod-core
 
   wpcli:
-    image: wordpress:cli-php8.2
+    image: wordpress:cli-php8.4
     user: "33:33"   # wp_data 볼륨 소유자(Debian www-data)와 일치
     depends_on:
       - wordpress

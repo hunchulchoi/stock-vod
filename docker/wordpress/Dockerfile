@@ -1,6 +1,6 @@
 # stock-cafe 배포 이미지 — Portainer가 git 리포에서 빌드한다.
 # 로컬 개발은 docker-compose.yml(바인드 마운트)을 사용; 이 파일은 프로덕션 전용.
-FROM wordpress:php8.2-fpm
+FROM wordpress:php8.4-fpm
 
 # PHP 업로드/메모리 한도 (nginx client_max_body_size 256m과 정합)
 COPY docker/php/uploads.ini /usr/local/etc/php/conf.d/uploads.ini

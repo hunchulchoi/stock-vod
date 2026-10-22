@@ -10,7 +10,7 @@
 | 서비스 | 이미지 | 역할 |
 | --- | --- | --- |
 | db | `mariadb:11.4` | MariaDB (헬스체크 내장) |
-| wordpress | `wordpress:php8.2-fpm` | PHP 8.2-FPM + WP 코어 |
+| wordpress | `wordpress:php8.4-fpm` | PHP 8.4-FPM + WP 코어 |
 | nginx | `nginx:1.27-alpine` | 리버스 프록시, 보안 헤더, 정적 캐싱 |
 
 ### 실행

@@ -7,9 +7,9 @@
 
 | 서비스 | 이미지 | 역할 |
 | --- | --- | --- |
-| wordpress | `docker/wordpress/Dockerfile` 빌드 (`wordpress:php8.2-fpm`) | WP 코어 + 테마/플러그인 베이크, entrypoint가 기동 시 볼륨으로 동기화 |
+| wordpress | `docker/wordpress/Dockerfile` 빌드 (`wordpress:php8.4-fpm`) | WP 코어 + 테마/플러그인 베이크, entrypoint가 기동 시 볼륨으로 동기화 |
 | nginx | `docker/nginx/Dockerfile` 빌드 (`nginx:1.27-alpine`) | 리버스 프록시·보안 헤더·정적 캐싱, Traefik 라우팅 대상 |
-| wpcli | `wordpress:cli-php8.2` | 운영용 WP-CLI (1회성) |
+| wpcli | `wordpress:cli-php8.4` | 운영용 WP-CLI (1회성) |
 
 - DB: 공용 `mariadb` 컨테이너 (`mariadb_default` 네트워크), DB/계정 `stock-vod` 사전 생성됨
 - 파일 스토리지: 공용 `minio` (`minio_default`), 버킷 `stock-vod`
@@ -31,7 +31,7 @@
                         ▼
                   [Sablier] — idle 1h 후 stop / 요청 시 wakeup
                         ▼
-                  [nginx → wordpress:php8.2-fpm]
+                  [nginx → wordpress:php8.4-fpm]
                         │ mariadb_default, minio_default, opensearch
 ```
 
